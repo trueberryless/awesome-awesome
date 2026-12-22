@@ -10,7 +10,6 @@ An adapter creates a source for `sources` in your config. Four of them are built
 | `id`         | Name for rules and reports, for example `npm:keywords:starlight-plugin` by default |
 | `trusted`    | List projects without the [waiting time](/lifecycle/)                              |
 | `thresholds` | Other [limits](/lifecycle/#thresholds) for this source, or `false` for none        |
-| `priority`   | Sources with a higher number win when several provide a title, URL or description  |
 | `flags`      | Flags for every project, such as `["official"]`                                    |
 
 ## `npmSearch()`
@@ -59,8 +58,6 @@ gitFiles({
 ```
 
 `paths` uses the syntax of `.gitignore`. Set `ref` to read another branch or a tag.
-
-If the file is another awesome list, `parseList()` returns the `title`, `url` and `description` of its entries. It also returns the `headings` above each entry and the `parents`, which are the titles of the list items around it.
 
 ## Write your own
 

@@ -27,8 +27,8 @@ export function parseList(markdown: string): ParsedEntry[] {
     )
       continue;
 
-    for (const { item, parents } of getListItems(node)) {
-      const entry = parseItem(item, headings.filter(Boolean), parents);
+    for (const item of getListItems(node)) {
+      const entry = parseItem(item, headings.filter(Boolean));
       if (entry) entries.push(entry);
     }
   }
@@ -50,35 +50,16 @@ export function matchSection(
   return subsection ? `${section?.id}/${subsection.id}` : section?.id;
 }
 
-function getListItems(node: Nodes, parents: string[] = []): NestedItem[] {
+function getListItems(node: Nodes): ListItem[] {
   if (!("children" in node)) return [];
-  if (node.type !== "listItem") {
-    return node.children.flatMap((child) => getListItems(child, parents));
-  }
 
-  const title = getItemTitle(node);
-  const path = title ? [...parents, title] : parents;
-  return [
-    { item: node, parents },
-    ...node.children.flatMap((child) => getListItems(child, path)),
-  ];
-}
-
-/** Returns the link text of an item, or the text in front of its description. */
-function getItemTitle({ children }: ListItem) {
-  const paragraph = children.find(({ type }) => type === "paragraph");
-  if (!paragraph) return "";
-
-  const [link] = getLinks(paragraph);
-  return (
-    link ? getText(link) : getText(paragraph).split(/ [-–—] /, 1)[0]
-  )?.trim();
+  const items = node.children.flatMap(getListItems);
+  return node.type === "listItem" ? [node, ...items] : items;
 }
 
 function parseItem(
   item: ListItem,
-  headings: string[],
-  parents: string[]
+  headings: string[]
 ): ParsedEntry | undefined {
   const paragraph = item.children.find(
     (node): node is Paragraph => node.type === "paragraph"
@@ -96,13 +77,7 @@ function parseItem(
     .join("")
     .replace(SEPARATOR_RE, "");
 
-  return {
-    description,
-    headings,
-    parents,
-    title: getText(link).trim(),
-    url: link.url,
-  };
+  return { description, headings, title: getText(link).trim(), url: link.url };
 }
 
 function toWords(text: string) {
@@ -112,13 +87,6 @@ function toWords(text: string) {
 export interface ParsedEntry {
   description: string;
   headings: string[];
-  /** Titles of the list items around the entry, the outermost one first. */
-  parents: string[];
   title: string;
   url: string;
-}
-
-interface NestedItem {
-  item: ListItem;
-  parents: string[];
 }

@@ -107,13 +107,8 @@ const configSchema = z
     sections: z.array(sectionSchema).min(1),
     /** Prefixes ignored when sorting. `@scope/` stands for any npm scope. */
     sortPrefixes: z.array(z.string().min(1)).default([]),
-    /** Earlier sources win when several with the same priority provide a title, URL or description. */
-    sources: z
-      .array(sourceSchema)
-      .default([])
-      .transform((sources) =>
-        sources.toSorted((a, b) => (b.priority ?? 0) - (a.priority ?? 0))
-      ),
+    /** Earlier sources win when several provide a title, URL or description. */
+    sources: z.array(sourceSchema).default([]),
     thresholds: thresholdsSchema.default({}),
   })
   .superRefine((config, context) => {

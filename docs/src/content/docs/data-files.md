@@ -22,7 +22,7 @@ A list repository contains files that you write and files that `awesome-awesome`
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `name`         | Name of the list                                                                                                                                 |
 | `repository`   | URL of the list on GitHub                                                                                                                        |
-| `sources`      | Where projects come from, see [adapters](/adapters/). When several sources know a project, the first one with the highest `priority` provides its title, URL and description |
+| `sources`      | Where projects come from, see [adapters](/adapters/). When several sources know a project, the first one provides its title, URL and description |
 | `sections`     | The sections in their final order. Each has an `id`, a `title`, an optional Markdown `intro` and optional `subsections`                          |
 | `rules`        | How projects are sorted into sections, see [rules](/rules/)                                                                                      |
 | `thresholds`   | Limits for `stars`, `downloads` and `pushedDays`, see [lifecycle](/lifecycle/#thresholds)                                                        |

@@ -684,18 +684,6 @@ describe("inspection", () => {
   });
 });
 
-test("the source with the highest priority provides the profile", async () => {
-  const url = "https://alpha.dev";
-  const { state } = await run({
-    sources: [
-      source("first", [{ title: "First", url }]),
-      source("second", [{ title: "Second", url }], { priority: 1 }),
-    ],
-  });
-
-  expect(state[0]?.title).toBe("Second");
-});
-
 test("the order of sources' answers doesn't matter", async () => {
   const items: SourceItem[] = Array.from({ length: 30 }, (_, index) => ({
     description: `Tool ${index % 7}`,

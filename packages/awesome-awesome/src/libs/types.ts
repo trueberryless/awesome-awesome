@@ -13,13 +13,6 @@ export interface Source {
   /** Flags every item of this source gets, built-in or your own. */
   flags?: Flag[];
   /**
-   * Sources with a higher priority win when several provide a title, URL or description. The order in the config decides
-   * between equal ones.
-   *
-   * @default 0
-   */
-  priority?: number;
-  /**
    * Replaces the global thresholds for items of this source. An entity found by several sources only has to meet one of
    * them. Use `false` to skip thresholds.
    */
