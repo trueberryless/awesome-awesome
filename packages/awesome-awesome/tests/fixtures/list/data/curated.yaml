@@ -1,0 +1,13 @@
+pinned:
+  - npm:@octo/fixture-zoom
+includes:
+  - url: https://handmade.example.com
+    section: plugins
+    title: Handmade
+    description: added by a human
+rejects:
+  - id: npm:fixture-spam
+    reason: spam
+overrides:
+  crates:fixture-rs:
+    description: Fixtures for Rust

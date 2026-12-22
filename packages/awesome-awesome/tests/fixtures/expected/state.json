@@ -1,0 +1,156 @@
+[
+  {
+    "id": "gh:1",
+    "aliases": [
+      "npm:fixture-blog",
+      "url:blog.example.com"
+    ],
+    "title": "Fixture Blog",
+    "url": "https://blog.example.com",
+    "description": "Blog plugin.",
+    "section": "plugins",
+    "flags": [
+      "npm",
+      "official"
+    ],
+    "status": "listed",
+    "since": {
+      "listed": "2026-06-01"
+    }
+  },
+  {
+    "id": "gh:100",
+    "aliases": [
+      "crates:fixture-rs"
+    ],
+    "title": "fixture-rs",
+    "url": "https://github.com/octo-org/fixture-rs",
+    "description": "Fixtures for Rust.",
+    "section": "plugins",
+    "flags": [
+      "crate"
+    ],
+    "status": "listed",
+    "since": {
+      "candidate": "2026-06-01",
+      "listed": "2026-06-07"
+    }
+  },
+  {
+    "id": "gh:2",
+    "aliases": [
+      "npm:@octo/fixture-zoom"
+    ],
+    "title": "@octo/fixture-zoom",
+    "url": "https://github.com/octo-org/zoom",
+    "description": "Zoom images.",
+    "section": "plugins",
+    "flags": [
+      "npm",
+      "pinned"
+    ],
+    "status": "listed",
+    "since": {
+      "listed": "2026-06-01"
+    }
+  },
+  {
+    "id": "gh:3",
+    "aliases": [
+      "npm:fixture-cli"
+    ],
+    "title": "fixture-cli",
+    "url": "https://github.com/octo-org/fixture-cli",
+    "description": "Command line \"tool\" docs.",
+    "section": "plugins/cli",
+    "flags": [
+      "cli",
+      "npm"
+    ],
+    "status": "listed",
+    "since": {
+      "candidate": "2026-06-01",
+      "listed": "2026-06-07"
+    }
+  },
+  {
+    "id": "gh:4",
+    "aliases": [
+      "npm:fixture-spam"
+    ],
+    "title": "fixture-spam",
+    "url": "https://github.com/octo-org/spam",
+    "description": "Buy now.",
+    "section": "plugins",
+    "flags": [
+      "npm"
+    ],
+    "status": "rejected",
+    "since": {
+      "rejected": "2026-06-01"
+    }
+  },
+  {
+    "id": "gh:5",
+    "aliases": [
+      "npm:untitled"
+    ],
+    "title": "untitled",
+    "url": "https://github.com/octo-org/untitled",
+    "description": "No rule matches.",
+    "section": null,
+    "flags": [
+      "npm"
+    ],
+    "status": "candidate",
+    "since": {
+      "candidate": "2026-06-01"
+    }
+  },
+  {
+    "id": "gh:7",
+    "aliases": [
+      "npm:éclair"
+    ],
+    "title": "éclair",
+    "url": "https://github.com/octo-org/eclair",
+    "description": "\"snake_case\" and stars in one description.",
+    "section": "plugins",
+    "flags": [
+      "npm"
+    ],
+    "status": "listed",
+    "since": {
+      "candidate": "2026-06-01",
+      "listed": "2026-06-07"
+    }
+  },
+  {
+    "id": "url:guide.example.com",
+    "aliases": [],
+    "title": "The Guide",
+    "url": "https://guide.example.com",
+    "description": "Official guide for everything.",
+    "section": "guides",
+    "flags": [
+      "official"
+    ],
+    "status": "listed",
+    "since": {
+      "listed": "2026-06-01"
+    }
+  },
+  {
+    "id": "url:handmade.example.com",
+    "aliases": [],
+    "title": "Handmade",
+    "url": "https://handmade.example.com",
+    "description": "Added by a human.",
+    "section": "plugins",
+    "flags": [],
+    "status": "listed",
+    "since": {
+      "listed": "2026-06-01"
+    }
+  }
+]

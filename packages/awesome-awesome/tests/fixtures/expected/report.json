@@ -1,0 +1,36 @@
+{
+  "isSafe": true,
+  "added": [
+    {
+      "id": "gh:100",
+      "title": "fixture-rs",
+      "url": "https://github.com/octo-org/fixture-rs",
+      "section": "plugins"
+    },
+    {
+      "id": "gh:3",
+      "title": "fixture-cli",
+      "url": "https://github.com/octo-org/fixture-cli",
+      "section": "plugins/cli"
+    },
+    {
+      "id": "gh:7",
+      "title": "éclair",
+      "url": "https://github.com/octo-org/eclair",
+      "section": "plugins"
+    }
+  ],
+  "removed": [],
+  "moved": [],
+  "updated": [],
+  "triage": [
+    {
+      "id": "gh:5",
+      "title": "untitled",
+      "url": "https://github.com/octo-org/untitled",
+      "reason": "no rule matches"
+    }
+  ],
+  "degraded": [],
+  "unverified": 0
+}
