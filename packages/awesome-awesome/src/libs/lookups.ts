@@ -3,8 +3,13 @@ import { findPackage } from "../adapters/npm.ts";
 import { checkUrl } from "./liveness.ts";
 import type { GitHubClient, HttpClient, Lookups } from "./types.ts";
 
-export function createLookups(http: HttpClient, github: GitHubClient): Lookups {
+export function createLookups(
+  http: HttpClient,
+  github: GitHubClient,
+  { isAnonymous = false }: { isAnonymous?: boolean } = {}
+): Lookups {
   return {
+    isAnonymous,
     crates: (names) => mapAsync(names, (name) => findCrate(http, name)),
     packages: (names) => mapAsync(names, (name) => findPackage(http, name)),
     paths: github.findPaths,

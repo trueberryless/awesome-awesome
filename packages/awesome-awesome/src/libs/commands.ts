@@ -18,7 +18,12 @@ import { createHttpClient } from "./http.ts";
 import { importList } from "./import.ts";
 import { lintReadme } from "./lint.ts";
 import { createLookups } from "./lookups.ts";
-import { renderContributing, renderReadme, TEMPLATE_FILE } from "./render.ts";
+import {
+  createTemplate,
+  renderContributing,
+  renderReadme,
+  TEMPLATE_FILE,
+} from "./render.ts";
 import {
   renderReport,
   REPORT_JSON_FILE,
@@ -126,7 +131,9 @@ export async function runCheck(
   }
   const readmePath = getOutputPath(root, config, README_FILE);
   if (existsSync(readmePath)) {
-    const errors = await lintReadme(readmePath, { isOffline });
+    const errors = await lintReadme(readmePath, {
+      isOffline: isOffline || !parseGitHubUrl(config.repository),
+    });
     problems.push(...errors.map((error) => `awesome-lint: ${error}`));
   }
 
@@ -225,16 +232,14 @@ function createClients({ clients, root, token }: Environment): Clients {
   return {
     context: { git: createGitClient(), github, http },
     http,
-    lookups: createLookups(http, github),
+    lookups: createLookups(http, github, { isAnonymous: !token }),
   };
 }
 
 async function loadList(root: string) {
   const config = await loadConfig(root);
-  const template = await readOptional(join(root, TEMPLATE_FILE));
-  if (template === undefined) {
-    throwAwesomeError(`\`${TEMPLATE_FILE}\` is missing.`);
-  }
+  const template =
+    (await readOptional(join(root, TEMPLATE_FILE))) ?? createTemplate(config);
 
   return {
     config,

@@ -186,6 +186,8 @@ export interface Package {
 export interface Lookups {
   crates(names: string[]): Promise<Map<string, Lookup<Package>>>;
   packages(names: string[]): Promise<Map<string, Lookup<Package>>>;
+  /** Whether nobody can ask GitHub, so that only the public page of a repository tells whether it exists. */
+  isAnonymous?: boolean;
   paths: GitHubClient["findPaths"];
   repositories: GitHubClient["findRepositories"];
   urls(urls: string[]): Promise<Map<string, Status>>;

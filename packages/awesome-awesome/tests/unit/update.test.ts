@@ -597,6 +597,71 @@ describe("triage", () => {
   });
 });
 
+describe("without a GitHub token", () => {
+  const sources = [source("docs", [{ title: "Alpha", url: ALPHA_URL }])];
+
+  test("the page of a repository decides", async () => {
+    const alive = await run({ sources, world: { isAnonymous: true } });
+    const gone = await run({
+      sources,
+      state: alive.state,
+      world: {
+        isAnonymous: true,
+        urls: { [ALPHA_URL]: { kind: "gone", reason: "HTTP 404" } },
+      },
+    });
+
+    expect(alive.state).toMatchObject([
+      { id: "url:github.com/o/alpha", status: "listed" },
+    ]);
+    expect(gone.state[0]?.status).toBe("missing");
+  });
+
+  test("a repository with a known id keeps it", async () => {
+    const state = [entity({ id: "gh:1", title: "Alpha", url: ALPHA_URL })];
+    const result = await run({
+      sources,
+      state,
+      world: { isAnonymous: true },
+    });
+
+    expect(result.state).toMatchObject([{ id: "gh:1", status: "listed" }]);
+  });
+});
+
+describe("topic", () => {
+  test("holds ambiguous projects back and names the reason", async () => {
+    const { report, state } = await run({
+      config: { topic: { context: "fediverse", tags: "mastodon" } },
+      sources: [
+        source(
+          "docs",
+          [
+            { title: "Mastodon client", url: "https://a.dev" },
+            { title: "Mastodon fediverse client", url: "https://b.dev" },
+          ],
+          { trusted: false }
+        ),
+      ],
+    });
+
+    expect(state).toHaveLength(2);
+    expect(report.triage).toMatchObject([
+      { id: "url:a.dev", reason: expect.stringContaining("something else") },
+    ]);
+  });
+});
+
+test("a page isn't requested when its source knows the status", async () => {
+  const url = "https://a.dev";
+  const { state } = await run({
+    sources: [source("docs", [{ status: { kind: "ok" }, title: "A", url }])],
+    world: { urls: { [url]: { kind: "unknown", reason: "HTTP 403" } } },
+  });
+
+  expect(state[0]?.status).toBe("listed");
+});
+
 describe("inspection", () => {
   const alpha = { title: "Alpha", url: "https://alpha.dev" };
   const listed = entity({

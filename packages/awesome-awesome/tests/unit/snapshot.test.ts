@@ -47,6 +47,19 @@ describe("openSnapshot", () => {
     });
   });
 
+  test("remembers whether it was recorded without a token", async () => {
+    const clients = createClients();
+    const recording = await openSnapshot(directory, {
+      ...clients,
+      lookups: { ...clients.lookups, isAnonymous: true },
+    });
+    await recording.save();
+
+    const replay = await openSnapshot(directory, undefined);
+
+    expect(replay.clients.lookups.isAnonymous).toBe(true);
+  });
+
   test("finds a recorded repository by name, id and node id", async () => {
     const recording = await openSnapshot(directory, createClients());
     await recording.clients.lookups.repositories([{ name: "a", owner: "o" }]);

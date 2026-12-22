@@ -17,6 +17,7 @@ const FILES = [
   "repository-names",
   "responses",
   "searches",
+  "settings",
   "urls",
 ] as const;
 
@@ -67,7 +68,11 @@ export async function openSnapshot(
     );
   }
 
+  const { settings } = records;
+  if (clients) settings["isAnonymous"] = clients.lookups.isAnonymous ?? false;
+
   const lookups: Clients["lookups"] = {
+    isAnonymous: settings["isAnonymous"] === true,
     crates: (names) => answerAll("crates", names, clients?.lookups.crates),
     packages: (names) =>
       answerAll("packages", names, clients?.lookups.packages),

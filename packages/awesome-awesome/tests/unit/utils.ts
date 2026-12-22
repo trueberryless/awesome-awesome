@@ -124,8 +124,9 @@ export function createFakeLookups(world: World = {}): Lookups {
           paths[path] ?? { kind: "ok" },
         ])
       ),
+    isAnonymous: world.isAnonymous ?? false,
     repositories: async (references) => {
-      if (world.isGitHubDown) {
+      if (world.isGitHubDown || world.isAnonymous) {
         return new Map(
           references.map((reference) => [
             getReferenceKey(reference),
@@ -190,6 +191,8 @@ function toMap<T>(keys: string[], getValue: (key: string) => T) {
 
 export interface World {
   crates?: Record<string, Package | Status>;
+  /** No GitHub token. */
+  isAnonymous?: boolean;
   isGitHubDown?: boolean;
   packages?: Record<string, Package | Status>;
   paths?: Record<string, Status>;

@@ -92,7 +92,7 @@ test("a list in a folder writes to the root of its repository", async () => {
 
   expect(read("README.md")).toContain("# Awesome Fixtures");
   expect(read("CONTRIBUTING.md")).toContain(
-    "/blob/HEAD/folder/data/curated.yaml"
+    "(folder/data/curated.yaml)"
   );
   expect(existsSync(join(folder, "README.md"))).toBe(false);
   expect(await runCheck(environment, { isOffline: true })).toBe(0);
