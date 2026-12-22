@@ -44,5 +44,8 @@ jobs:
       - name: Test
         run: pnpm test --run --coverage
 
+      - name: Test List
+        run: pnpm --filter awesome-awesome-list test --run
+
       - name: Build
         run: pnpm build
