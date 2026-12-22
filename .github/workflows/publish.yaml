@@ -15,24 +15,6 @@ env:
   NODE_VERSION: 24.14.1
 
 jobs:
-  changes:
-    name: Filter
-    runs-on: ubuntu-latest
-    outputs:
-      package: ${{ steps.filter.outputs.package }}
-    steps:
-      - name: Check out the repo
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
-        id: filter
-        with:
-          filters: |
-            package:
-              - 'packages/awesome-awesome/**'
-
   changesets:
     name: Changesets
     runs-on: ubuntu-latest
@@ -99,7 +81,7 @@ jobs:
           echo "IMAGE_TAG=$VERSION" >> $GITHUB_ENV
 
   publish:
-    needs: [changes, changesets, image-tag]
+    needs: [changesets, image-tag]
     if: >
       (
         needs.changesets.outputs.has-changesets == 'false' &&
