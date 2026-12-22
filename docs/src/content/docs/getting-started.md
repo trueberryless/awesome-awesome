@@ -1,0 +1,129 @@
+---
+title: Getting started
+description: Set up a list repository and keep it up to date with GitHub Actions.
+---
+
+`awesome-awesome` generates the README of an awesome list. You describe where projects come from and which sections exist, and the `awesome` command finds the projects, sorts them into sections and removes the ones that are gone. You need Node.js 24 or later.
+
+## Create a list
+
+Install the package in the repository of your list:
+
+```shell
+npm install --save-dev awesome-awesome
+```
+
+Create `awesome.config.ts`. This list collects Starlight plugins from npm and has a single section:
+
+```ts
+// awesome.config.ts
+import { defineConfig, npmSearch } from "awesome-awesome";
+
+export default defineConfig({
+  name: "Awesome Starlight",
+  repository: "https://github.com/me/awesome-starlight",
+  sources: [npmSearch({ query: "keywords:starlight-plugin" })],
+  sections: [{ id: "plugins", title: "Plugins" }],
+  rules: [{ section: "plugins", keywords: "starlight-plugin" }],
+});
+```
+
+Create `README.template.md` with everything you write by hand. The entries replace `{{sections}}`, and the table of contents replaces `{{toc}}`:
+
+```md
+# Awesome Starlight [![Awesome](https://awesome.re/badge.svg)](https://awesome.re)
+
+> Plugins for Starlight.
+
+## Contents
+
+{{toc}}
+
+{{sections}}
+```
+
+Keep the reports and the cache out of git:
+
+```text
+# .gitignore
+.awesome/
+.cache/
+```
+
+If you already have a list, start from its entries. Entries keep their section when its title matches one in your config:
+
+```shell
+npx awesome import README.md
+```
+
+Then run the first update. Projects on GitHub are only checked with a token in `GITHUB_TOKEN`:
+
+```shell
+npx awesome update
+```
+
+New projects appear in the README after they [qualify twice](/lifecycle/), at least six days apart. To list them right away, set `trusted: true` on their source.
+
+## Commands
+
+| Command                         | What it does                                                                                             |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `awesome update`                | Finds projects and writes the state, the README, the contributing guide and a report                     |
+| `awesome import <README>`       | Adds the entries of an existing README, given as a path or URL                                           |
+| `awesome render`                | Writes the README and the contributing guide from the state                                              |
+| `awesome check`                 | Checks the data, the generated files and the [awesome-lint](https://npmx.dev/package/awesome-lint) rules |
+| `awesome why <id or URL>`       | Explains the status and section of a project, based on the last update                                   |
+| `awesome compare <path or URL>` | Shows what other lists have that yours doesn't, and why                                                  |
+
+Every command accepts `--cwd` with the folder of the list and `--now` with a date that replaces today. `awesome check --offline` skips the one lint rule that needs the GitHub API.
+
+Commands exit with `0` when they succeed and with `1` when they fail. `awesome update` exits with `2` when the result is [unsafe](/lifecycle/#unsafe-runs).
+
+## Update the list in CI
+
+This workflow updates the list every week. It commits only when something changed and uses the report as the commit body:
+
+```yaml
+# .github/workflows/update.yaml
+name: Update
+
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: update
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/cache@v6
+        with:
+          path: .cache
+          key: awesome-${{ github.run_id }}
+          restore-keys: awesome-
+      - run: npm ci
+      - run: npx awesome update
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: npx awesome check
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          git add README.md CONTRIBUTING.md data/state.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          { echo "chore: update list"; echo; cat .awesome/report.md; } | git commit -F -
+          git push
+```
+
+An unsafe update stops the workflow before the commit. Run `awesome update` locally to review it, and commit the result yourself if it is right.

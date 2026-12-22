@@ -1,0 +1,38 @@
+---
+title: Awesome Awesome
+description: Generate awesome lists that find, sort and retire their entries on their own.
+template: splash
+editUrl: false
+hero:
+  tagline: Generate awesome lists that find, sort and retire their entries on their own.
+  image:
+    html: '<span style="font-size: 12rem; line-height: 1">😎</span>'
+  actions:
+    - text: Get Started
+      link: /getting-started/
+      icon: right-arrow
+    - text: Read the contract
+      link: /contract/
+      variant: minimal
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components";
+
+<CardGrid stagger>
+  <Card title="Finds entries" icon="magnifier">
+    [Adapters](/adapters/) search npm, GitHub and crates.io, and read any file
+    in a git repository.
+  </Card>
+  <Card title="Repeatable" icon="approve-check">
+    The same inputs always give the same bytes, so git only shows [real
+    changes](/contract/).
+  </Card>
+  <Card title="Patient" icon="heart">
+    An outage never removes an entry. Dead projects leave after a [grace
+    period](/lifecycle/).
+  </Card>
+  <Card title="Yours to correct" icon="pencil">
+    [One YAML file](/data-files/#datacuratedyaml) pins, adds, rejects and
+    rewrites entries, and it beats every rule.
+  </Card>
+</CardGrid>
