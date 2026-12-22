@@ -46,6 +46,34 @@ importers:
         specifier: ^6.0.3
         version: 6.0.3
 
+  list:
+    dependencies:
+      awesome-awesome:
+        specifier: workspace:*
+        version: link:../packages/awesome-awesome
+      remark-gfm:
+        specifier: ^4.0.1
+        version: 4.0.1(supports-color@7.2.0)
+      remark-parse:
+        specifier: ^11.0.0
+        version: 11.0.0(supports-color@7.2.0)
+      unified:
+        specifier: ^11.0.5
+        version: 11.0.5
+    devDependencies:
+      '@types/mdast':
+        specifier: ^4.0.4
+        version: 4.0.4
+      '@types/node':
+        specifier: ^24.19.5
+        version: 24.19.5
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@24.19.5)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@24.19.5)(yaml@2.9.1))
+
   packages/awesome-awesome:
     dependencies:
       awesome-lint:

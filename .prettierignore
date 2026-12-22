@@ -48,3 +48,6 @@ test-results/
 # Recorded and generated test files
 packages/awesome-awesome/tests/cassettes/
 packages/awesome-awesome/tests/fixtures/expected/
+list/benchmark.json
+list/cassettes/
+list/data/state.json
