@@ -29,6 +29,7 @@ export default defineConfig({
             { slug: "adapters" },
           ],
         },
+        { label: "Benchmark", items: [{ slug: "benchmark" }] },
         { label: "Recipes", items: [{ slug: "recipes/ai-review" }] },
       ],
       social: [

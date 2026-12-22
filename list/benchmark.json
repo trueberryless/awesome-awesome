@@ -1,0 +1,75 @@
+{
+  "baselines": {
+    "bayandin/awesome-awesomeness": {
+      "coverage": 86.2,
+      "entries": 333,
+      "live": 328,
+      "misses": {
+        "gone": 5,
+        "triage": 44,
+        "unknown": 1
+      },
+      "shared": 283
+    },
+    "emijrp/awesome-awesome": {
+      "coverage": 88.4,
+      "entries": 83,
+      "live": 78,
+      "misses": {
+        "gone": 5,
+        "triage": 8,
+        "unknown": 1
+      },
+      "shared": 69
+    },
+    "sindresorhus/awesome": {
+      "coverage": 99.8,
+      "entries": 676,
+      "live": 676,
+      "misses": {
+        "unknown": 1
+      },
+      "shared": 675
+    }
+  },
+  "checkErrors": 0,
+  "coverage": 99.8,
+  "deterministic": true,
+  "duplicateLinks": 0,
+  "entries": 829,
+  "lintErrors": 0,
+  "sections": {
+    "back-end-development": 38,
+    "big-data": 11,
+    "books": 7,
+    "business": 13,
+    "computer-science": 38,
+    "content-management-systems": 12,
+    "databases": 17,
+    "decentralized-systems": 26,
+    "development-environment": 24,
+    "editors": 8,
+    "entertainment": 5,
+    "events": 4,
+    "front-end-development": 94,
+    "gaming": 30,
+    "hardware": 13,
+    "health-and-social-science": 12,
+    "learn": 18,
+    "media": 15,
+    "miscellaneous": 132,
+    "more": 85,
+    "networking": 5,
+    "platforms": 60,
+    "programming-languages": 88,
+    "related": 4,
+    "security": 34,
+    "testing": 11,
+    "theory": 18,
+    "work": 7
+  },
+  "snapshot": {
+    "date": "2026-12-22",
+    "isSynthetic": true
+  }
+}

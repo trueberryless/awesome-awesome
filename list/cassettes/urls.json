@@ -1,0 +1,5 @@
+{
+  "https://github.com/topics/awesome": {"kind":"ok"},
+  "https://notabug.org/koz.ross/awesome-c": {"kind":"gone","reason":"HTTP 404"},
+  "https://trackawesomelist.com": {"kind":"ok"}
+}
