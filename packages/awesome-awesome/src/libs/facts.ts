@@ -1,0 +1,220 @@
+import type { Curated, Override } from "./curated.ts";
+import {
+  createCuration,
+  describeGroup,
+  getPackageNames,
+  mergePackageStatuses,
+  mergeSignals,
+  mergeStatuses,
+  needsLiveCheck,
+  toStatus,
+  type Curation,
+  type Profile,
+} from "./entity.ts";
+import {
+  getRepositoryId,
+  getRepositoryPath,
+  resolveGroups,
+  type DiscoveredItem,
+  type Group,
+  type Resolver,
+} from "./identity.ts";
+import { resolveRepositories, type RepositoryIndex } from "./repositories.ts";
+import { uniqueSorted } from "./sort.ts";
+import type { StateEntity } from "./state.ts";
+import type { Lookup, Lookups, Package, Signals, Status } from "./types.ts";
+
+/** Turns items into entities and asks their hosts about them. */
+export async function gatherEntities({
+  curated,
+  items,
+  lookups,
+  references = [],
+  state,
+}: GatherOptions): Promise<Gathered> {
+  const { overrides, rejects } = curated;
+  const index = await resolveRepositories({
+    items,
+    lookups,
+    references: [
+      ...Object.keys(overrides),
+      ...rejects.map(({ id }) => id),
+      ...references,
+    ],
+    state,
+  });
+  const curate = createCuration(curated, index.resolver);
+  const drafts = resolveGroups(items, state, index.resolver).map((group) =>
+    createDraft(group, curate, index.resolver)
+  );
+  const getFacts = await lookUpFacts(
+    drafts.filter(({ rejection }) => rejection === undefined),
+    lookups,
+    index
+  );
+
+  return { drafts, getFacts, resolver: index.resolver };
+}
+
+function createDraft(
+  group: Group,
+  curate: Curation,
+  resolver: Resolver
+): Draft {
+  const urls = [
+    ...group.items.flatMap(({ url }) => url ?? []),
+    ...group.priors.map(({ url }) => url),
+  ];
+  const keys = uniqueSorted([
+    group.id,
+    ...group.aliases,
+    ...urls.flatMap((url) => resolver.resolve(url)?.key ?? []),
+  ]);
+  const { isPinned, override, rejection } = curate(keys);
+
+  return {
+    group,
+    isPinned,
+    keys,
+    override,
+    profile: describeGroup(group, override),
+    rejection,
+  };
+}
+
+async function lookUpFacts(
+  drafts: Draft[],
+  lookups: Lookups,
+  index: RepositoryIndex
+): Promise<FactLookup> {
+  const paths = drafts.flatMap(({ group: { id, repository } }) => {
+    const path = getRepositoryPath(id);
+    return path && repository ? [{ nodeId: repository.nodeId, path }] : [];
+  });
+  const getNames = (kind: "crates" | "npm") =>
+    uniqueSorted(
+      drafts.flatMap(({ group }) =>
+        getPackageNames(group, kind).filter(
+          (name) => !getItemStatus(group, `${kind}:${name}`)
+        )
+      )
+    );
+  const urls = drafts.map(({ profile }) => profile.url).filter(needsLiveCheck);
+
+  const [crates, packages, pathStatuses, urlStatuses] = await Promise.all([
+    lookups.crates(getNames("crates")),
+    lookups.packages(getNames("npm")),
+    lookups.paths(paths),
+    lookups.urls(uniqueSorted(urls)),
+  ]);
+
+  return ({ group, profile }) => {
+    const registries = [
+      { kind: "crates", results: crates },
+      { kind: "npm", results: packages },
+    ] as const;
+    const found = registries.flatMap(({ kind, results }) =>
+      getPackageNames(group, kind).map((name) => ({
+        id: `${kind}:${name}`,
+        lookup: results.get(name),
+      }))
+    );
+
+    return {
+      signals: mergeSignals(
+        group,
+        found.flatMap(({ lookup }) =>
+          lookup?.kind === "ok" ? [lookup.value] : []
+        )
+      ),
+      status: mergeStatuses([
+        ...getRepositoryStatuses(group, index, pathStatuses),
+        mergePackageStatuses(
+          found.map(
+            ({ id, lookup }) =>
+              getItemStatus(group, id) ?? getPackageStatus(lookup)
+          )
+        ),
+        ...group.items.flatMap(({ id, status }) =>
+          status && !found.some((entry) => entry.id === id) ? [status] : []
+        ),
+        ...(needsLiveCheck(profile.url)
+          ? [
+              urlStatuses.get(profile.url) ?? {
+                kind: "unknown" as const,
+                reason: "not checked",
+              },
+            ]
+          : []),
+      ]),
+    };
+  };
+}
+
+function getRepositoryStatuses(
+  { id, repository, unidentified }: Group,
+  index: RepositoryIndex,
+  paths: Map<string, Status>
+): Status[] {
+  const repositoryId = getRepositoryId(id);
+  const path = getRepositoryPath(id);
+  const statuses = unidentified.map((kind): Status =>
+    kind === "gone"
+      ? { kind, reason: "repository not found" }
+      : { kind: "unknown", reason: "repository not resolved" }
+  );
+
+  if (repositoryId !== undefined) {
+    statuses.push(index.getStatus(repositoryId));
+  }
+  if (path && repository) {
+    statuses.push(
+      paths.get(`${repository.nodeId}/${path}`) ?? {
+        kind: "unknown",
+        reason: "path not checked",
+      }
+    );
+  }
+
+  return statuses;
+}
+
+function getItemStatus({ items }: Group, id: string) {
+  return items.find((item) => item.id === id && item.status)?.status;
+}
+
+function getPackageStatus(lookup: Lookup<Package> | undefined) {
+  return lookup?.kind === "ok" ? lookup.value.status : toStatus(lookup);
+}
+
+export interface Draft {
+  group: Group;
+  isPinned: boolean;
+  /** Every key humans can use to refer to the entity. */
+  keys: string[];
+  override: Override;
+  profile: Profile;
+  rejection: string | undefined;
+}
+
+export interface Facts {
+  signals: Signals;
+  status: Status;
+}
+
+export type FactLookup = (draft: Draft) => Facts;
+
+interface GatherOptions {
+  curated: Curated;
+  items: DiscoveredItem[];
+  lookups: Lookups;
+  /** Links and ids to resolve in addition to the items. */
+  references?: string[];
+  state: StateEntity[];
+}
+
+interface Gathered {
+  drafts: Draft[];
+  getFacts: FactLookup;
+  resolver: Resolver;
+}

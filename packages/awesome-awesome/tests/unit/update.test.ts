@@ -1,0 +1,713 @@
+import { describe, expect, test } from "vitest";
+
+import type { AwesomeUserConfig } from "../../src/libs/config.ts";
+import { parseCurated } from "../../src/libs/curated.ts";
+import { renderReadme } from "../../src/libs/render.ts";
+import type { Run } from "../../src/libs/run.ts";
+import { serializeState, type StateEntity } from "../../src/libs/state.ts";
+import type { Source, SourceItem } from "../../src/libs/types.ts";
+import { updateState } from "../../src/libs/update.ts";
+import {
+  addDays,
+  createConfig,
+  createContext,
+  createFakeLookups,
+  createPackage,
+  createRepository,
+  createSource,
+  NOW,
+  TEMPLATE,
+  type World,
+} from "./utils.ts";
+
+const ALPHA_URL = "https://github.com/o/alpha";
+
+describe("identity", () => {
+  test("merges sources that link to the same repository", async () => {
+    const { state } = await run({
+      sources: [
+        source("docs", [
+          { title: "Alpha", url: "https://alpha.dev", links: [ALPHA_URL] },
+        ]),
+        source("npm", [
+          {
+            id: "npm:alpha",
+            links: ["https://github.com/O/Alpha#readme"],
+            title: "alpha",
+          },
+        ]),
+        source("crates", [
+          { id: "crates:alpha", links: [ALPHA_URL], status: { kind: "ok" } },
+        ]),
+      ],
+      world: {
+        packages: { alpha: createPackage() },
+        repositories: [createRepository(1, "o/alpha")],
+      },
+    });
+
+    expect(state).toHaveLength(1);
+    expect(state[0]).toMatchObject({
+      aliases: ["crates:alpha", "npm:alpha", "url:alpha.dev"],
+      flags: ["crate", "npm"],
+      id: "gh:1",
+      title: "Alpha",
+      url: "https://alpha.dev",
+    });
+  });
+
+  test("keeps packages of a monorepo apart", async () => {
+    const { state } = await run({
+      sources: [
+        source("npm", [
+          {
+            id: "npm:a",
+            links: [
+              "https://github.com/o/mono",
+              "https://github.com/o/mono/tree/main/packages/a",
+            ],
+          },
+          {
+            id: "npm:b",
+            links: ["https://github.com/o/mono/tree/main/packages/b"],
+          },
+        ]),
+      ],
+      world: {
+        packages: { a: createPackage(), b: createPackage() },
+        repositories: [createRepository(1, "o/mono")],
+      },
+    });
+
+    expect(state.map(({ id, url }) => [id, url])).toEqual([
+      ["gh:1/packages/a", "https://github.com/o/mono/tree/HEAD/packages/a"],
+      ["gh:1/packages/b", "https://github.com/o/mono/tree/HEAD/packages/b"],
+    ]);
+  });
+
+  test("merges the only package of a repository with the repository", async () => {
+    const npm = source("npm", [
+      { id: "npm:a", links: ["https://github.com/o/a/tree/main/packages/a"] },
+    ]);
+    const world = {
+      packages: { a: createPackage(), b: createPackage() },
+      repositories: [createRepository(1, "o/a")],
+    };
+    const first = await run({
+      sources: [npm, source("docs", [{ url: "https://github.com/o/a" }])],
+      world,
+    });
+
+    expect(first.state).toMatchObject([
+      { aliases: ["gh:1/packages/a", "npm:a"], id: "gh:1" },
+    ]);
+
+    const second = await run({
+      sources: [
+        npm,
+        source("more", [
+          {
+            id: "npm:b",
+            links: ["https://github.com/o/a/tree/main/packages/b"],
+          },
+        ]),
+      ],
+      state: first.state,
+      world,
+    });
+
+    expect(second.state.map(({ id }) => id)).toEqual([
+      "gh:1",
+      "gh:1/packages/b",
+    ]);
+  });
+
+  test("only follows a homepage that belongs to one entity", async () => {
+    const world = {
+      packages: { a: createPackage(), b: createPackage() },
+      repositories: [createRepository(1, "o/a"), createRepository(2, "o/b")],
+    };
+    const docs = source("docs", [{ title: "Site", url: "https://site.dev/" }]);
+    const a = {
+      id: "npm:a",
+      links: ["https://github.com/o/a", "https://site.dev"],
+    };
+    const b = {
+      id: "npm:b",
+      links: ["https://github.com/o/b", "https://site.dev"],
+    };
+
+    const single = await run({ sources: [docs, source("npm", [a])], world });
+    const shared = await run({ sources: [docs, source("npm", [a, b])], world });
+
+    expect(single.state.map(({ id }) => id)).toEqual(["gh:1"]);
+    expect(shared.state.map(({ id }) => id)).toEqual([
+      "gh:1",
+      "gh:2",
+      "url:site.dev",
+    ]);
+  });
+
+  test("upgrades a URL to the repository id and keeps its history", async () => {
+    const { report, state } = await run({
+      state: [entity({ id: "url:github.com/o/alpha", url: ALPHA_URL })],
+      world: { repositories: [createRepository(1, "o/alpha")] },
+    });
+
+    expect(state).toMatchObject([
+      {
+        aliases: ["url:github.com/o/alpha"],
+        id: "gh:1",
+        since: { listed: "2026-01-01" },
+        status: "listed",
+      },
+    ]);
+    expect(report.updated[0]?.changes).toEqual([
+      "id was `url:github.com/o/alpha`",
+    ]);
+    expect(report.removed).toEqual([]);
+  });
+
+  test("follows renames and transfers", async () => {
+    const { state } = await run({
+      sources: [source("docs", [{ title: "Alpha", url: ALPHA_URL }])],
+      state: [entity({ id: "gh:1", url: ALPHA_URL })],
+      world: {
+        repositories: [
+          { ...createRepository(1, "new/beta"), formerName: "o/alpha" },
+        ],
+      },
+    });
+
+    expect(state).toMatchObject([
+      { id: "gh:1", url: "https://github.com/new/beta" },
+    ]);
+  });
+
+  test("looks a repository up by id when its name was reused", async () => {
+    const { state } = await run({
+      state: [entity({ id: "gh:1", url: ALPHA_URL })],
+      world: {
+        repositories: [
+          createRepository(2, "o/alpha"),
+          createRepository(1, "new/alpha"),
+        ],
+      },
+    });
+
+    expect(state).toMatchObject([
+      { id: "gh:1", status: "listed", url: "https://github.com/new/alpha" },
+    ]);
+  });
+
+  test("merges two listed entities that turn out to be the same", async () => {
+    const { report, state } = await run({
+      sources: [source("npm", [{ id: "npm:alpha", links: [ALPHA_URL] }])],
+      state: [
+        entity({ id: "gh:1", url: ALPHA_URL }),
+        entity({ id: "npm:alpha", url: "https://npmx.dev/package/alpha" }),
+      ],
+      world: {
+        packages: { alpha: createPackage() },
+        repositories: [createRepository(1, "o/alpha")],
+      },
+    });
+
+    expect(state.map(({ id }) => id)).toEqual(["gh:1"]);
+    expect(report.updated[0]?.changes).toContain("merged with `npm:alpha`");
+    expect(report.isSafe).toBe(true);
+  });
+
+  test("uses the repository for several packages without a directory", async () => {
+    const { state } = await run({
+      sources: [
+        source("npm", [
+          {
+            description: "Part a",
+            id: "npm:a",
+            links: ["https://github.com/o/mono"],
+            title: "a",
+          },
+          {
+            description: "Part b",
+            id: "npm:b",
+            links: ["https://github.com/o/mono"],
+            title: "b",
+          },
+        ]),
+      ],
+      world: {
+        packages: { a: createPackage(), b: createPackage() },
+        repositories: [
+          createRepository(1, "o/mono", { description: "All parts" }),
+        ],
+      },
+    });
+
+    expect(state).toMatchObject([{ description: "All parts.", title: "mono" }]);
+  });
+});
+
+describe("lifecycle", () => {
+  const alpha = { title: "Alpha", url: ALPHA_URL };
+  const world = { repositories: [createRepository(1, "o/alpha")] };
+
+  test("lists a new entity in the second run and is stable afterwards", async () => {
+    const sources = [source("docs", [alpha], { trusted: false })];
+    const first = await run({ sources, world });
+    const second = await run({ days: 6, sources, state: first.state, world });
+    const third = await run({ days: 7, sources, state: second.state, world });
+
+    expect(first.report.added).toEqual([]);
+    expect(first.state[0]?.status).toBe("candidate");
+    expect(second.report.added).toMatchObject([
+      { id: "gh:1", section: "tools" },
+    ]);
+    expect(serializeState(third.state)).toBe(serializeState(second.state));
+  });
+
+  test("removes archived repositories after the grace period", async () => {
+    const archived = {
+      repositories: [
+        createRepository(1, "o/alpha", {
+          status: { kind: "gone", reason: "archived" },
+        }),
+      ],
+    };
+    const sources = [source("docs", [alpha])];
+    const first = await run({
+      sources,
+      state: [entity({ id: "gh:1", url: ALPHA_URL })],
+      world: archived,
+    });
+    const second = await run({
+      days: 21,
+      sources,
+      state: first.state,
+      world: archived,
+    });
+
+    expect(first.state[0]?.status).toBe("missing");
+    expect(first.report.updated[0]?.changes).toEqual(["missing, archived"]);
+    expect(second.state).toEqual([]);
+    expect(second.report.removed).toMatchObject([{ reason: "archived" }]);
+    expect(second.report.isSafe).toBe(false);
+  });
+
+  test("never removes anything while GitHub is down", async () => {
+    const state = [
+      entity({
+        id: "gh:1",
+        url: ALPHA_URL,
+        status: "missing",
+        since: { listed: "2026-01-01", missing: "2026-02-01" },
+      }),
+      entity({ id: "gh:2", url: "https://github.com/o/beta" }),
+    ];
+    const { report, state: next } = await run({
+      sources: [source("docs", [alpha])],
+      state,
+      world: { isGitHubDown: true },
+    });
+
+    expect(next).toEqual(state);
+    expect(report.unverified).toBe(2);
+  });
+
+  test("checks entities no source returns anymore", async () => {
+    const { state } = await run({
+      state: [
+        entity({ id: "npm:old", url: "https://npmx.dev/package/old" }),
+        entity({ id: "url:dead.dev", url: "https://dead.dev" }),
+        entity({ id: "url:site.dev", url: "https://site.dev" }),
+      ],
+      world: {
+        packages: {
+          old: createPackage({
+            status: { kind: "gone", reason: "deprecated on npm" },
+          }),
+        },
+        urls: { "https://dead.dev": { kind: "gone", reason: "HTTP 404" } },
+      },
+    });
+
+    expect(state.map(({ id, status }) => [id, status])).toEqual([
+      ["npm:old", "missing"],
+      ["url:dead.dev", "missing"],
+      ["url:site.dev", "listed"],
+    ]);
+  });
+
+  test("notices a deleted directory of a monorepo", async () => {
+    const { state } = await run({
+      state: [
+        entity({
+          id: "gh:1/packages/a",
+          url: `${ALPHA_URL}/tree/HEAD/packages/a`,
+        }),
+      ],
+      world: {
+        ...world,
+        paths: { "packages/a": { kind: "gone", reason: "path not found" } },
+      },
+    });
+
+    expect(state[0]?.status).toBe("missing");
+  });
+
+  test("applies the thresholds of the source or the list", async () => {
+    const small = {
+      repositories: [createRepository(1, "o/alpha", { stars: 5 })],
+    };
+    const thresholds = { stars: { enter: 30, exit: 20 } };
+
+    const strict = await run({
+      config: { thresholds },
+      sources: [source("docs", [alpha])],
+      world: small,
+    });
+    const lenient = await run({
+      config: { thresholds },
+      sources: [source("docs", [alpha], { thresholds: false })],
+      world: small,
+    });
+
+    expect(strict.state).toEqual([]);
+    expect(strict.run.entities).toMatchObject([
+      { reason: "fewer than 30 stars", result: "out" },
+    ]);
+    expect(lenient.state).toHaveLength(1);
+  });
+});
+
+describe("degraded sources", () => {
+  const items = Array.from({ length: 10 }, (_, index) => ({
+    title: `Site ${index}`,
+    url: `https://site${index}.dev`,
+  }));
+
+  test.each<[string, Source, string]>([
+    [
+      "reports itself",
+      createSource([], { degraded: "HTTP 500", id: "docs" }),
+      "HTTP 500",
+    ],
+    [
+      "throws",
+      {
+        discover: () => Promise.reject(new Error("git clone failed")),
+        id: "docs",
+      },
+      "git clone failed",
+    ],
+    [
+      "shrinks",
+      source("docs", items.slice(0, 7)),
+      "returned 7 items instead of 10",
+    ],
+  ])("makes no transitions when a source %s", async (_, broken, reason) => {
+    const first = await run({ sources: [source("docs", items)] });
+    const urls = Object.fromEntries(
+      items.map(({ url }) => [
+        url,
+        { kind: "gone", reason: "HTTP 404" } as const,
+      ])
+    );
+
+    const second = await run({
+      days: 30,
+      previousRun: first.run,
+      sources: [broken],
+      state: first.state,
+      world: { urls },
+    });
+
+    expect(second.state).toEqual(first.state);
+    expect(second.report.degraded).toEqual([{ reason, source: "docs" }]);
+  });
+
+  test("only freeze the entities they know", async () => {
+    const first = await run({
+      sources: [source("a", items.slice(0, 1)), source("b", items.slice(1, 2))],
+    });
+    const urls = {
+      "https://site0.dev": { kind: "gone", reason: "HTTP 404" },
+      "https://site1.dev": { kind: "gone", reason: "HTTP 404" },
+    } as const;
+
+    const { state } = await run({
+      previousRun: first.run,
+      sources: [
+        createSource([], { degraded: "HTTP 500", id: "a" }),
+        source("b", items.slice(1, 2)),
+      ],
+      state: first.state,
+      world: { urls },
+    });
+
+    expect(state.map(({ status }) => status)).toEqual(["listed", "missing"]);
+  });
+
+  test("freeze entities of unknown origin", async () => {
+    const state = [entity({ id: "url:dead.dev", url: "https://dead.dev" })];
+    const { state: next } = await run({
+      sources: [createSource([], { degraded: "HTTP 500" })],
+      state,
+      world: {
+        urls: { "https://dead.dev": { kind: "gone", reason: "HTTP 404" } },
+      },
+    });
+
+    expect(next).toEqual(state);
+  });
+
+  test("accept a lower count after one degraded run", async () => {
+    const first = await run({ sources: [source("docs", items)] });
+    const half = [source("docs", items.slice(0, 5))];
+    const second = await run({
+      previousRun: first.run,
+      sources: half,
+      state: first.state,
+    });
+    const third = await run({
+      previousRun: second.run,
+      sources: half,
+      state: second.state,
+    });
+
+    expect(second.report.degraded).toHaveLength(1);
+    expect(third.report.degraded).toEqual([]);
+  });
+});
+
+describe("curated data", () => {
+  const items = [
+    { title: "Alpha", url: "https://alpha.dev" },
+    { title: "Beta", url: "https://beta.dev" },
+  ];
+
+  test("overrides beat rules and sources", async () => {
+    const { report, state } = await run({
+      curated: `
+overrides:
+  url:alpha.dev:
+    section: themes
+    title: First
+    description: the first one`,
+      sources: [source("docs", items)],
+      state: [
+        entity({
+          id: "url:alpha.dev",
+          title: "Alpha",
+          url: "https://alpha.dev",
+        }),
+      ],
+    });
+
+    expect(state[0]).toMatchObject({
+      description: "The first one.",
+      section: "themes",
+      title: "First",
+    });
+    expect(report.moved).toMatchObject([{ from: "tools", to: "themes" }]);
+  });
+
+  test("rejects are permanent and keep the entity in the state", async () => {
+    const { report, state } = await run({
+      curated: `rejects: [{ id: https://beta.dev/, reason: spam }]`,
+      sources: [source("docs", items)],
+      state: [entity({ id: "url:beta.dev", url: "https://beta.dev" })],
+    });
+
+    expect(state.map(({ status }) => status)).toEqual(["listed", "rejected"]);
+    expect(report.removed).toMatchObject([{ reason: "rejected, spam" }]);
+  });
+
+  test("includes and pinned entries skip thresholds and the waiting time", async () => {
+    const { state } = await run({
+      config: { thresholds: { stars: { enter: 30, exit: 20 } } },
+      curated: `
+includes: [{ url: ${ALPHA_URL}, section: themes }]
+pinned: ["npm:beta"]`,
+      world: {
+        packages: { beta: createPackage({ bin: true }) },
+        repositories: [createRepository(1, "o/alpha", { stars: 1 })],
+      },
+    });
+
+    expect(state).toMatchObject([
+      { id: "gh:1", section: "themes", status: "listed" },
+      {
+        flags: ["cli", "npm", "pinned"],
+        id: "npm:beta",
+        section: "tools/cli",
+        title: "beta",
+      },
+    ]);
+  });
+});
+
+describe("triage", () => {
+  const rules = [{ section: "themes", topics: "theme" }];
+  const items = [{ title: "Alpha", url: "https://alpha.dev" }];
+
+  test("holds unmatched entities back until a rule matches", async () => {
+    const sources = [source("docs", items)];
+    const first = await run({ config: { rules }, sources });
+    const second = await run({ days: 1, sources, state: first.state });
+
+    expect(first.state).toMatchObject([{ section: null, status: "candidate" }]);
+    expect(first.report.triage).toMatchObject([{ reason: "no rule matches" }]);
+    expect(second.report.added).toHaveLength(1);
+  });
+
+  test("keeps the section of a listed entity without a match", async () => {
+    const { run: cache, state } = await run({
+      config: { rules },
+      sources: [source("docs", items)],
+      state: [
+        entity({
+          id: "url:alpha.dev",
+          section: "themes",
+          title: "Alpha",
+          url: "https://alpha.dev",
+        }),
+      ],
+    });
+
+    expect(state[0]?.section).toBe("themes");
+    expect(cache.entities[0]?.classification).toBe("kept from the state");
+  });
+
+  test("holds links back that the template already has", async () => {
+    const { report, state } = await run({
+      sources: [source("docs", items)],
+      state: [entity({ id: "url:alpha.dev", url: "https://alpha.dev" })],
+      template: `${TEMPLATE}\n[Alpha](https://alpha.dev/)`,
+    });
+
+    expect(state[0]?.status).toBe("candidate");
+    expect(report.removed).toMatchObject([
+      { reason: "already linked in the README template" },
+    ]);
+  });
+});
+
+test("the order of sources' answers doesn't matter", async () => {
+  const items: SourceItem[] = Array.from({ length: 30 }, (_, index) => ({
+    description: `Tool ${index % 7}`,
+    id: `npm:tool-${index}`,
+    links: [
+      `https://github.com/o/r${index % 11}${index % 3 === 0 ? `/tree/main/packages/${index}` : ""}`,
+      `https://site${index % 5}.dev`,
+    ],
+    title: `tool-${index}`,
+  }));
+  const sites = Array.from({ length: 5 }, (_, index) => ({
+    url: `https://site${index}.dev`,
+  }));
+  const world = {
+    packages: Object.fromEntries(
+      items.map(({ title }) => [title, createPackage()])
+    ),
+    repositories: Array.from({ length: 11 }, (_, index) =>
+      createRepository(index + 1, `o/r${index}`)
+    ),
+  };
+  const update = async (seed: number, state: StateEntity[] = []) => {
+    const result = await run({
+      sources: [
+        source("npm", shuffle(items, seed)),
+        source("docs", shuffle(sites, seed)),
+      ],
+      state: shuffle(state, seed),
+      world,
+    });
+    return { json: serializeState(result.state), state: result.state };
+  };
+
+  const expected = await update(0);
+  for (let seed = 1; seed <= 25; seed += 1) {
+    expect((await update(seed)).json).toBe(expected.json);
+    expect((await update(seed, expected.state)).json).toBe(expected.json);
+  }
+
+  const keys = expected.state.flatMap(({ aliases, id }) => [id, ...aliases]);
+  const urls = expected.state.map(({ url }) => url);
+  expect(new Set(keys).size).toBe(keys.length);
+  expect(new Set(urls).size).toBe(urls.length);
+
+  const readme = renderReadme(TEMPLATE, createConfig(), expected.state);
+  for (const url of urls) {
+    expect(readme.split(`](${url})`)).toHaveLength(2);
+  }
+});
+
+function run({
+  config,
+  curated = "",
+  days = 0,
+  previousRun,
+  sources = [],
+  state = [],
+  template = TEMPLATE,
+  world,
+}: RunOptions) {
+  const now = addDays(NOW, days);
+
+  return updateState({
+    config: createConfig({ ...config, sources }),
+    context: createContext({ now }),
+    curated: parseCurated(curated, ["themes", "tools", "tools/cli"]),
+    lookups: createFakeLookups(world),
+    now,
+    previousRun,
+    state,
+    template,
+  });
+}
+
+function source(
+  id: string,
+  items: SourceItem[],
+  options: Partial<Source> = {}
+) {
+  return createSource(items, { id, trusted: true, ...options });
+}
+
+function entity(entity: Partial<StateEntity>): StateEntity {
+  return {
+    aliases: [],
+    description: "",
+    flags: [],
+    id: "url:example.com",
+    section: "tools",
+    since: { listed: "2026-01-01" },
+    status: "listed",
+    title: entity.id ?? "Example",
+    url: "https://example.com",
+    ...entity,
+  };
+}
+
+function shuffle<T>(values: T[], seed: number): T[] {
+  let random = seed;
+  return values
+    .map((value) => {
+      random = (random * 1_103_515_245 + 12_345) % 2_147_483_648;
+      return { random, value };
+    })
+    .sort((a, b) => a.random - b.random)
+    .map(({ value }) => value);
+}
+
+interface RunOptions {
+  config?: Partial<AwesomeUserConfig>;
+  curated?: string;
+  days?: number;
+  previousRun?: Run;
+  sources?: Source[];
+  state?: StateEntity[];
+  template?: string;
+  world?: World;
+}
