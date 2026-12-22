@@ -1,4 +1,10 @@
-import { isRendered, type EntityStatus, type Since } from "./state.ts";
+import { uniqueSorted } from "./sort.ts";
+import {
+  isRendered,
+  type EntityStatus,
+  type PendingFlags,
+  type Since,
+} from "./state.ts";
 import type { Signals, Status, Threshold, Thresholds } from "./types.ts";
 
 export const CANDIDATE_DAYS = 6;
@@ -86,6 +92,29 @@ export function transition({
   return getDaysBetween(missing, today) >= MISSING_DAYS ? undefined : known;
 }
 
+/** Flags of an inspection only change once two runs far enough apart agree. */
+export function settleFlags({
+  current,
+  now,
+  observed,
+  pending,
+}: SettleOptions): { flags: string[]; pending: PendingFlags } {
+  const today = toDate(now);
+  if (isSameSet(current, observed))
+    return { flags: current, pending: undefined };
+
+  if (!pending || !isSameSet(pending.flags, observed)) {
+    return {
+      flags: current,
+      pending: { flags: uniqueSorted(observed), since: today },
+    };
+  }
+
+  return getDaysBetween(pending.since, today) >= CANDIDATE_DAYS
+    ? { flags: observed, pending: undefined }
+    : { flags: current, pending };
+}
+
 export function toDate(now: Date): string {
   return now.toISOString().slice(0, 10);
 }
@@ -119,6 +148,10 @@ function getFailure(
   return undefined;
 }
 
+function isSameSet(a: string[], b: string[]) {
+  return uniqueSorted(a).join(" ") === uniqueSorted(b).join(" ");
+}
+
 function getDaysBetween(from: string, to: string) {
   return (
     (Date.parse(to.slice(0, 10)) - Date.parse(from.slice(0, 10))) / MS_PER_DAY
@@ -143,6 +176,13 @@ interface QualifyOptions {
   status: Status;
   /** The entity has to meet one of the sets. */
   thresholds: Thresholds[];
+}
+
+interface SettleOptions {
+  current: string[];
+  now: Date;
+  observed: string[];
+  pending: PendingFlags;
 }
 
 interface TransitionOptions {

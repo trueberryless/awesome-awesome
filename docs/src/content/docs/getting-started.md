@@ -77,6 +77,8 @@ New projects appear in the README after they [qualify twice](/lifecycle/), at le
 
 Every command accepts `--cwd` with the folder of the list and `--now` with a date that replaces today. `awesome check --offline` skips the one lint rule that needs the GitHub API.
 
+To run a command without the network, record the answers first. `awesome update --snapshot recorded --record` saves them to the folder `recorded`, and `awesome update --snapshot recorded` only uses the saved ones. `awesome import` and `awesome compare` accept the same options. Answers that aren't recorded count as unknown, so they never remove an entry.
+
 Commands exit with `0` when they succeed and with `1` when they fail. `awesome update` exits with `2` when the result is [unsafe](/lifecycle/#unsafe-runs).
 
 ## Update the list in CI

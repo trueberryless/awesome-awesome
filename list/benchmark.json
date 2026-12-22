@@ -1,0 +1,79 @@
+{
+  "baselines": {
+    "bayandin/awesome-awesomeness": {
+      "coverage": 71.9,
+      "entries": 333,
+      "live": 328,
+      "misses": {
+        "gone": 5,
+        "not discovered": 29,
+        "triage": 62,
+        "unknown": 1
+      },
+      "shared": 236
+    },
+    "emijrp/awesome-awesome": {
+      "coverage": 82,
+      "entries": 83,
+      "live": 78,
+      "misses": {
+        "gone": 5,
+        "not discovered": 2,
+        "triage": 11,
+        "unknown": 1
+      },
+      "shared": 64
+    },
+    "sindresorhus/awesome": {
+      "coverage": 82.8,
+      "entries": 676,
+      "live": 676,
+      "misses": {
+        "not a list entry": 1,
+        "not discovered": 39,
+        "triage": 75,
+        "unknown": 1
+      },
+      "shared": 560
+    }
+  },
+  "checkErrors": 0,
+  "coverage": 82.8,
+  "deterministic": true,
+  "duplicateLinks": 0,
+  "entries": 699,
+  "lintErrors": 0,
+  "sections": {
+    "back-end-development": 17,
+    "big-data": 4,
+    "books": 2,
+    "business": 1,
+    "computer-science": 11,
+    "content-management-systems": 5,
+    "databases": 5,
+    "decentralized-systems": 13,
+    "development-environment": 13,
+    "editors": 5,
+    "entertainment": 1,
+    "events": 4,
+    "front-end-development": 31,
+    "gaming": 11,
+    "hardware": 7,
+    "health-and-social-science": 6,
+    "learn": 12,
+    "lists-of-lists": 0,
+    "media": 7,
+    "more": 459,
+    "networking": 2,
+    "platforms": 17,
+    "programming-languages": 32,
+    "security": 20,
+    "testing": 7,
+    "theory": 6,
+    "work": 1
+  },
+  "snapshot": {
+    "date": "2026-12-22",
+    "isSynthetic": true
+  }
+}

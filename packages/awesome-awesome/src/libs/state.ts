@@ -2,7 +2,6 @@ import { z } from "zod";
 
 import { throwAwesomeError } from "./error.ts";
 import { compareCodePoints, uniqueSorted } from "./sort.ts";
-import { FLAGS } from "./types.ts";
 
 export const STATE_FILE = "data/state.json";
 export const STATUSES = ["candidate", "listed", "missing", "rejected"] as const;
@@ -16,7 +15,7 @@ const entitySchema = z.strictObject({
   url: z.url({ protocol: /^https$/ }),
   description: z.string(),
   section: z.string().nullable(),
-  flags: z.array(z.enum(FLAGS)),
+  flags: z.array(z.string()),
   status: z.enum(STATUSES),
   since: z.strictObject({
     candidate: date,
@@ -24,6 +23,10 @@ const entitySchema = z.strictObject({
     missing: date,
     rejected: date,
   }),
+  /** Inspection flags that replace the current ones once a later run confirms them. */
+  pending: z
+    .strictObject({ flags: z.array(z.string()), since: z.iso.date() })
+    .optional(),
 });
 
 export function parseState(json: string): StateEntity[] {
@@ -47,7 +50,7 @@ export function parseState(json: string): StateEntity[] {
 export function serializeState(state: StateEntity[]): string {
   const entities = state
     .toSorted((a, b) => compareCodePoints(a.id, b.id))
-    .map(({ since, ...entity }) => ({
+    .map(({ pending, since, ...entity }) => ({
       id: entity.id,
       aliases: uniqueSorted(entity.aliases),
       title: entity.title,
@@ -62,6 +65,9 @@ export function serializeState(state: StateEntity[]): string {
         missing: since.missing,
         rejected: since.rejected,
       },
+      ...(pending && {
+        pending: { flags: uniqueSorted(pending.flags), since: pending.since },
+      }),
     }));
 
   return `${JSON.stringify(entities, undefined, 2)}\n`;
@@ -74,4 +80,5 @@ export function isRendered({ status }: Pick<StateEntity, "status">): boolean {
 
 export type StateEntity = z.output<typeof entitySchema>;
 export type EntityStatus = StateEntity["status"];
+export type PendingFlags = StateEntity["pending"];
 export type Since = StateEntity["since"];

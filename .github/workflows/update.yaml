@@ -1,0 +1,92 @@
+name: Update
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: update
+
+env:
+  BRANCH: chore/needs-review
+  NODE_VERSION: 24.14.1
+
+jobs:
+  update:
+    name: Update
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - name: Setup PNPM
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "pnpm"
+
+      - name: Restore Cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: list/.cache
+          key: awesome-${{ github.run_id }}
+          restore-keys: awesome-
+
+      - name: Install Dependencies
+        run: pnpm i
+
+      - name: Build
+        run: pnpm --filter awesome-awesome build
+
+      # Entries need two runs at least 6 days apart, so the first update would create an empty list.
+      - name: Start List
+        if: hashFiles('list/data/state.json') == ''
+        working-directory: list
+        run: node node_modules/awesome-awesome/dist/cli.mjs update --now="$(date -u -d '7 days ago' +%F)"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Exit code 2 stands for an unsafe run.
+      - name: Update
+        id: update
+        working-directory: list
+        run: |
+          code=0
+          node node_modules/awesome-awesome/dist/cli.mjs update || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          [ "$code" = 0 ] || [ "$code" = 2 ]
+          cat .awesome/report.md >> "$GITHUB_STEP_SUMMARY"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check
+        working-directory: list
+        run: node node_modules/awesome-awesome/dist/cli.mjs check --offline
+
+      - name: Commit
+        run: |
+          git add README.md CONTRIBUTING.md list/data/state.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: update list"
+
+          if [ "$CODE" = 0 ]; then
+            git push origin HEAD:refs/heads/main
+            exit 0
+          fi
+
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$BRANCH?expand=1"
+          echo "[Open a pull request]($url) to review this update." >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::The update removes too many entries and needs a review: $url"
+          exit 1
+        env:
+          CODE: ${{ steps.update.outputs.code }}

@@ -1,0 +1,40 @@
+{
+  "name": "awesome-awesome-list",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The Awesome Awesome list, which is also the benchmark of awesome-awesome.",
+  "homepage": "https://github.com/trueberryless/awesome-awesome",
+  "bugs": {
+    "url": "https://github.com/trueberryless/awesome-awesome/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/trueberryless/awesome-awesome.git",
+    "directory": "list"
+  },
+  "license": "MIT",
+  "author": "trueberryless <trueberryless@gmail.com> (https://felixs.dev)",
+  "type": "module",
+  "scripts": {
+    "awesome": "node node_modules/awesome-awesome/dist/cli.mjs",
+    "bench": "node src/bench/index.ts",
+    "bench:record": "node src/bench/record.ts",
+    "check": "tsc --noEmit",
+    "test": "vitest"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "awesome-awesome": "workspace:*",
+    "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
+    "unified": "^11.0.5"
+  },
+  "devDependencies": {
+    "@types/mdast": "^4.0.4",
+    "@types/node": "^24.19.5",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

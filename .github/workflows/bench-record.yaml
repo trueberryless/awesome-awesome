@@ -1,0 +1,53 @@
+name: Record benchmark
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: bench-record
+
+env:
+  BRANCH: chore/bench-snapshot
+  NODE_VERSION: 24.14.1
+
+jobs:
+  record:
+    name: Record
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup PNPM
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "pnpm"
+
+      - name: Install Dependencies
+        run: pnpm i
+
+      - name: Record
+        run: pnpm bench:record
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RECORD: "1"
+
+      # A failed benchmark is part of what the pull request shows.
+      - name: Bench
+        run: pnpm bench
+        continue-on-error: true
+
+      - name: Push Branch
+        run: |
+          git add list/cassettes list/benchmark.json docs/src/content/docs/benchmark.md
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "test(list): record benchmark snapshot"
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+          echo "[Open a pull request]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$BRANCH?expand=1) to review the snapshot." >> "$GITHUB_STEP_SUMMARY"

@@ -26,6 +26,8 @@ Commands:
 Options:
   --cwd <path>              Root of the list repository
   --now <date>              Date to use instead of today
+  --snapshot <path>         Answer from recorded files instead of the network
+  --record                  Add missing answers to the snapshot
   --help                    Show this message
 
 Exit codes: 0 success, 1 failure, 2 unsafe update
@@ -38,6 +40,8 @@ async function main(): Promise<number> {
       cwd: { default: ".", type: "string" },
       help: { default: false, short: "h", type: "boolean" },
       now: { type: "string" },
+      record: { default: false, type: "boolean" },
+      snapshot: { type: "string" },
       offline: { default: false, type: "boolean" },
     },
   });
@@ -52,10 +56,18 @@ async function main(): Promise<number> {
     throw new AwesomeError(`\`${values.now}\` isn't a date.`);
   }
 
+  if (values.record && values.snapshot === undefined) {
+    throw new AwesomeError("`--record` needs `--snapshot`.");
+  }
+
   const environment: Environment = {
     log: (text) => process.stdout.write(text),
     now,
     root: values.cwd,
+    snapshot:
+      values.snapshot === undefined
+        ? undefined
+        : { directory: values.snapshot, isRecording: values.record },
     token: process.env["GITHUB_TOKEN"],
   };
   const [first] = args;

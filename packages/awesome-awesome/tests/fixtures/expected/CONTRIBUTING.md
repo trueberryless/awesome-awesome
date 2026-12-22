@@ -6,9 +6,9 @@ The README of this list is generated. Edits to `README.md`, `CONTRIBUTING.md` an
 
 New projects are discovered automatically in these sources:
 
+- `crates:fixture`
 - `docs`
 - `npm:keywords:fixture`
-- `crates:fixture`
 
 A project has to meet these requirements:
 

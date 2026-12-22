@@ -99,6 +99,6 @@ Items can say more about a project:
 | `description` | Any text, which is reduced to plain text with at most 160 characters                       |
 | `links`       | Repository and homepage, used to recognize the project in other sources                    |
 | `section`     | Section in the source, for the `sourceSection` condition of a [rule](/rules/)              |
-| `flags`       | Flags such as `official`                                                                   |
+| `flags`       | Flags such as `official`, or your own                                                                   |
 | `signals`     | Numbers and keywords for thresholds and rules, such as `stars`, `downloads` and `keywords` |
 | `status`      | `{ kind: "ok" }` or `{ kind: "gone", reason }`, if the source knows it                     |

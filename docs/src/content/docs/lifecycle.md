@@ -33,6 +33,41 @@ A new project needs 30 stars here, but a listed one only leaves below 20. `pushe
 
 Set `thresholds` on a source to use other limits for its projects, or `false` to use none. A project that several sources find only has to meet the limits of one of them.
 
+## Inspection
+
+Thresholds only look at numbers. If you also want to check what a project contains, add an `inspection` to your config. It runs for every project that meets the thresholds:
+
+```ts
+// awesome.config.ts
+inspection: {
+  flags: ["documented"],
+  async inspect({ repository }, { http }) {
+    if (!repository) return { kind: "ok", flags: [] };
+
+    const { name, owner } = repository;
+    const readme = await http.request(
+      `https://raw.githubusercontent.com/${owner}/${name}/HEAD/README.md`
+    );
+    if (readme.kind === "unknown") return readme;
+    if (readme.kind === "gone") {
+      return { kind: "ok", flags: [], exclusion: "no README" };
+    }
+
+    return {
+      kind: "ok",
+      flags: readme.text.includes("## Usage") ? ["documented"] : [],
+    };
+  },
+},
+markers: { documented: "📖" },
+```
+
+A new project with an `exclusion` isn't listed and appears under "Triage" in the report, and a listed one becomes missing. Projects from trusted sources stay in the list. List every flag that `inspect()` can return in `flags`.
+
+An entry gets or loses one of these flags when two runs at least 6 days apart agree, so a short-lived change in a README doesn't show up in your list. When `inspect()` fails or returns `{ kind: "unknown", reason }`, nothing about the project changes.
+
+`lintReadme()` returns the [awesome-lint](https://npmx.dev/package/awesome-lint) errors of a file, which helps if your list contains other awesome lists.
+
 ## Degraded sources
 
 A source is degraded when it fails, when its result is incomplete, or when it returns less than 80% of the items of the last run. During that run, the projects it knows keep their status, and nothing new from it is added.

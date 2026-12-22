@@ -1,6 +1,7 @@
 packages:
   - docs/
   - packages/*
+  - list/
 allowBuilds:
   esbuild: false
   sharp: true
