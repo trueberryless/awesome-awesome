@@ -15,11 +15,17 @@ const TLS_ERROR_RE =
 
 const DEFAULT_LIMIT: RateLimit = { concurrency: 2, interval: 0 };
 const LIMITS: Record<string, RateLimit> = {
+  "artifacthub.io": { concurrency: 2, interval: 250 },
+  "aur.archlinux.org": { concurrency: 1, interval: 500 },
   "api.github.com": { concurrency: 2, interval: 100 },
   // 30 searches per minute.
   "api.github.com/search": { concurrency: 1, interval: 2_100 },
   // https://crates.io/data-access#api
   "crates.io": { concurrency: 1, interval: 1_000 },
+  "github.com": { concurrency: 2, interval: 250 },
+  "hub.docker.com": { concurrency: 1, interval: 1_000 },
+  "hex.pm": { concurrency: 1, interval: 700 },
+  "pub.dev": { concurrency: 4, interval: 50 },
   "raw.githubusercontent.com": { concurrency: 8, interval: 0 },
   "registry.npmjs.org": { concurrency: 8, interval: 0 },
 };

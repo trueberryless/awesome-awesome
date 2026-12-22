@@ -23,6 +23,7 @@ import { resolveRepositories, type RepositoryIndex } from "./repositories.ts";
 import { uniqueSorted } from "./sort.ts";
 import type { StateEntity } from "./state.ts";
 import type { Lookup, Lookups, Package, Signals, Status } from "./types.ts";
+import { parseGitHubUrl, toKey } from "./url.ts";
 
 /** Turns items into entities and asks their hosts about them. */
 export async function gatherEntities({
@@ -99,7 +100,12 @@ async function lookUpFacts(
         )
       )
     );
-  const urls = drafts.map(({ profile }) => profile.url).filter(needsLiveCheck);
+  const { isAnonymous = false } = lookups;
+  const isChecked = ({ group, profile }: Draft) =>
+    needsLiveCheck(profile.url)
+      ? !group.items.some((item) => answersFor(item, profile.url))
+      : isAnonymous && parseGitHubUrl(profile.url) !== undefined;
+  const urls = drafts.filter(isChecked).map(({ profile }) => profile.url);
 
   const [crates, packages, pathStatuses, urlStatuses] = await Promise.all([
     lookups.crates(getNames("crates")),
@@ -108,7 +114,8 @@ async function lookUpFacts(
     lookups.urls(uniqueSorted(urls)),
   ]);
 
-  return ({ group, profile }) => {
+  return (draft) => {
+    const { group, profile } = draft;
     const registries = [
       { kind: "crates", results: crates },
       { kind: "npm", results: packages },
@@ -128,7 +135,9 @@ async function lookUpFacts(
         )
       ),
       status: mergeStatuses([
-        ...getRepositoryStatuses(group, index, pathStatuses),
+        ...(isAnonymous
+          ? []
+          : getRepositoryStatuses(group, index, pathStatuses)),
         mergePackageStatuses(
           found.map(
             ({ id, lookup }) =>
@@ -138,7 +147,7 @@ async function lookUpFacts(
         ...group.items.flatMap(({ id, status }) =>
           status && !found.some((entry) => entry.id === id) ? [status] : []
         ),
-        ...(needsLiveCheck(profile.url)
+        ...(isChecked(draft)
           ? [
               urlStatuses.get(profile.url) ?? {
                 kind: "unknown" as const,
@@ -149,6 +158,13 @@ async function lookUpFacts(
       ]),
     };
   };
+}
+
+/** A source that knows the status of a page saves a request to it. */
+function answersFor({ status, url }: DiscoveredItem, page: string) {
+  return (
+    status !== undefined && url !== undefined && toKey(url) === toKey(page)
+  );
 }
 
 function getRepositoryStatuses(

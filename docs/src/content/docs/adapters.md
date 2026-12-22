@@ -1,9 +1,9 @@
 ---
 title: Adapters
-description: Find projects on npm, GitHub and crates.io, or write your own source.
+description: Find projects on package registries, code forges and catalogs, or write your own source.
 ---
 
-An adapter creates a source for `sources` in your config. Four of them are built in, and all of them accept these options in addition to their own:
+An adapter creates a source for `sources` in your config. If you only want to search for a few tags, a [topic](/topics/) creates the sources for you. All adapters accept these options in addition to their own:
 
 | Option       | Content                                                                            |
 | ------------ | ---------------------------------------------------------------------------------- |
@@ -37,6 +37,52 @@ Returns every crate with a keyword:
 ```ts
 cratesSearch({ keyword: "atproto" });
 ```
+
+## Code forges
+
+`gitlabSearch()` and `forgejoSearch()` return repositories with a topic. They search gitlab.com and Codeberg, or another instance of GitLab, Forgejo or Gitea with `host`:
+
+```ts
+gitlabSearch({ topic: "atproto" });
+forgejoSearch({ host: "gitea.com", topic: "atproto" });
+```
+
+## Package registries
+
+| Adapter | Finds |
+| --- | --- |
+| `packagistSearch({ tag })` | PHP packages with a tag |
+| `nugetSearch({ tag })` | .NET packages with a tag |
+| `pubSearch({ topic })` | Dart and Flutter packages with a topic |
+| `aurSearch({ keyword })` | Packages with a keyword in the Arch User Repository |
+| `hexSearch({ query })` | Elixir and Erlang packages that match a text |
+| `rubyGemsSearch({ query })` | Ruby gems that match a text |
+
+## Catalogs
+
+| Adapter | Finds |
+| --- | --- |
+| `flathubSearch({ query })` | Linux applications |
+| `openVsxSearch({ query })` | Extensions for VS Code and compatible editors |
+| `wordPressSearch({ tag })` | WordPress plugins with a tag |
+| `dockerHubSearch({ query })` | Container images, at most 200 for one search |
+| `artifactHubSearch({ query })` | Helm charts and other packages for Kubernetes |
+| `huggingFaceSearch({ tag, type })` | Hugging Face `"models"` by default, or `"datasets"` or `"spaces"`. Likes count as `stars` |
+
+A `query` also returns loose matches, so use rules that check for the right words, or a [topic](/topics/), which drops results without one of your tags.
+
+## Articles and books
+
+`wikipediaCategory()` returns the articles of a Wikipedia category without its subcategories, and `language` selects another edition than `en`. `openLibrarySearch()` returns books about a subject, the best rated first:
+
+```ts
+wikipediaCategory({ category: "Beekeeping" });
+openLibrarySearch({ subject: "beekeeping", limit: 50 });
+```
+
+## Number of results
+
+The adapters for forges, registries, catalogs, articles and books stop after 500 results. Set `limit` to change that.
 
 ## `gitFiles()`
 

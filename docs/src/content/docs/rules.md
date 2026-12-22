@@ -22,7 +22,7 @@ A rule matches when all of its conditions match. Where a condition takes several
 | `source`           | The `id` of a source that found the project                     |
 | `sourceSection`    | The section in which that source lists the project              |
 | `keywords`         | Keywords on npm and crates.io                                   |
-| `topics`           | Topics on GitHub                                                |
+| `topics`           | Topics on GitHub, GitLab or Forgejo                                                |
 | `name`             | A regular expression for the title, package and repository names |
 | `language`         | The main language on GitHub, or `Rust` for crates               |
 | `peerDependencies` | Peer dependencies of the npm package                            |

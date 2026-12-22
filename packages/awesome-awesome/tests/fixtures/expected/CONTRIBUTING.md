@@ -12,12 +12,12 @@ New projects are discovered automatically in these sources:
 
 A project has to meet these requirements:
 
-- At least 30 stars on GitHub.
+- At least 30 stars.
 - An update in the last 365 days.
 
 It is listed once it qualifies in two runs at least 6 days apart.
 
-If something is missing, add it to `includes` in [`data/curated.yaml`](https://github.com/me/awesome-fixtures/blob/HEAD/data/curated.yaml) and open a pull request.
+If something is missing, add it to `includes` in [`data/curated.yaml`](data/curated.yaml) and propose the change.
 
 ## Change or remove an entry
 

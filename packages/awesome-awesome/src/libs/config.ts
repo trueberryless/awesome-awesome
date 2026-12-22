@@ -3,6 +3,8 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
 
+import { PLATFORMS, type Platform } from "../adapters/topic.ts";
+import { applyTopicDefaults } from "./defaults.ts";
 import { throwAwesomeError } from "./error.ts";
 import { FLAGS, type Inspection, type Source } from "./types.ts";
 
@@ -85,6 +87,21 @@ const inspectionSchema = z.custom<Inspection>(
   "Expected `flags` and an `inspect()` function."
 );
 
+const words = z
+  .union([z.string().min(1), z.array(z.string().min(1))])
+  .transform((value) => (Array.isArray(value) ? value : [value]));
+
+const topicSchema = z.strictObject({
+  /** Words that confirm the meaning of an ambiguous tag. */
+  context: words.default([]),
+  /** Words that only appear in projects about something else. */
+  exclude: words.default([]),
+  /** Platforms to search, defaults to all of them. */
+  platforms: z.array(z.enum(PLATFORMS as [Platform, ...Platform[]])).optional(),
+  /** Tags to search for on every platform. */
+  tags: oneOrMore,
+});
+
 const configSchema = z
   .strictObject({
     /** Folder of the list inside its repository. The README is always written to the root of the repository. */
@@ -100,16 +117,25 @@ const configSchema = z
       .default({}),
     /** Name of the list. */
     name: z.string().min(1),
-    /** GitHub repository of the list. */
+    /** Repository of the list, on any platform. */
     repository: z.url(),
     /** The first matching rule decides the section. */
     rules: z.array(ruleSchema).default([]),
-    sections: z.array(sectionSchema).min(1),
+    /** Optional when the list has a `topic`. */
+    sections: z.array(sectionSchema).min(1).optional(),
     /** Prefixes ignored when sorting. `@scope/` stands for any npm scope. */
     sortPrefixes: z.array(z.string().min(1)).default([]),
     /** Earlier sources win when several provide a title, URL or description. */
     sources: z.array(sourceSchema).default([]),
     thresholds: thresholdsSchema.default({}),
+    /** Searches many platforms and provides defaults for the other options. */
+    topic: topicSchema.optional(),
+  })
+  .transform(({ sections, ...config }, context) => {
+    if (sections) return { ...config, sections };
+
+    context.addIssue("Add `sections`, or a `topic` to get default ones.");
+    return z.NEVER;
   })
   .superRefine((config, context) => {
     const sections = getSectionPaths(config);
@@ -161,7 +187,7 @@ export function defineConfig(config: AwesomeUserConfig): AwesomeUserConfig {
 }
 
 export function parseConfig(config: unknown): AwesomeConfig {
-  const result = configSchema.safeParse(config);
+  const result = configSchema.safeParse(withDefaults(config));
   if (!result.success) {
     throwAwesomeError(
       `\`${CONFIG_FILE}\` is invalid:\n${z.prettifyError(result.error)}`
@@ -169,6 +195,16 @@ export function parseConfig(config: unknown): AwesomeConfig {
   }
 
   return result.data;
+}
+
+/** An invalid topic is left for the schema to report. */
+function withDefaults(config: unknown) {
+  const hasTopic =
+    typeof config === "object" &&
+    config !== null &&
+    "topic" in config &&
+    topicSchema.safeParse(config.topic).success;
+  return hasTopic ? applyTopicDefaults(config as AwesomeUserConfig) : config;
 }
 
 export async function loadConfig(root: string): Promise<AwesomeConfig> {

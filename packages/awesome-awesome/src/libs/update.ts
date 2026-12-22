@@ -15,6 +15,7 @@ import {
 import type { DiscoveredItem, Group } from "./identity.ts";
 import { inspectAll } from "./inspect.ts";
 import { qualify, settleFlags, transition, type Verdict } from "./lifecycle.ts";
+import { findDoubt } from "./topic.ts";
 import { getTemplateLinks } from "./render.ts";
 import { sortEntries, type Report } from "./report.ts";
 import type { Run, RunEntity } from "./run.ts";
@@ -191,8 +192,21 @@ function decide(
     isPinned ||
     sources.includes(CURATED_SOURCE) ||
     config.sources.some(({ id, trusted }) => trusted && sources.includes(id));
-  const exclusion =
-    inspection?.kind === "ok" && !isTrusted ? inspection.exclusion : undefined;
+  const doubt =
+    config.topic &&
+    findDoubt(config.topic, {
+      description: [
+        draft.profile.description,
+        group.repository?.description,
+        ...group.items.map(({ description }) => description),
+      ].join("\n"),
+      isListed: wasRendered,
+      signals,
+      title: draft.profile.title,
+    });
+  const exclusion = isTrusted
+    ? undefined
+    : (doubt ?? (inspection?.kind === "ok" ? inspection.exclusion : undefined));
 
   const isCurrent = !isFrozen && status.kind === "ok";
   const { classification, section } = getSection({
@@ -600,7 +614,7 @@ interface Decision {
   classification: string;
   draft: Draft;
   entity: StateEntity | undefined;
-  /** Why the inspection keeps the project out. */
+  /** Why the topic or the inspection keeps the project out. */
   exclusion: string | undefined;
   isCovered: boolean;
   knownSources: string[];

@@ -66,11 +66,28 @@ export function getTemplateLinks(
   );
 }
 
+/** The README of a list without a template. */
+export function createTemplate({ name }: Pick<AwesomeConfig, "name">): string {
+  return `# ${name} [![Awesome](https://awesome.re/badge.svg)](https://awesome.re)
+
+> ${name}, kept up to date automatically.
+
+## Contents
+
+${TOC_PLACEHOLDER}
+
+${SECTIONS_PLACEHOLDER}
+
+## Contributing
+
+Read the [contribution guidelines](CONTRIBUTING.md) to add or change an entry.
+`;
+}
+
 export function renderContributing(config: AwesomeConfig): string {
-  const { name, repository, sections, sources, thresholds } = config;
+  const { name, sections, sources, thresholds } = config;
   const folder = config.directory ? `${config.directory}/` : "";
   const curatedFile = `${folder}data/curated.yaml`;
-  const curatedUrl = `${repository.replace(/\/+$/, "")}/blob/HEAD/${curatedFile}`;
   const requirements = describeThresholds(thresholds);
 
   const lines = [
@@ -100,7 +117,7 @@ export function renderContributing(config: AwesomeConfig): string {
       : []),
     `It is listed once it qualifies in two runs at least ${CANDIDATE_DAYS} days apart.`,
     "",
-    `If something is missing, add it to \`includes\` in [\`${curatedFile}\`](${curatedUrl}) and open a pull request.`,
+    `If something is missing, add it to \`includes\` in [\`${curatedFile}\`](${curatedFile}) and propose the change.`,
     "",
     "## Change or remove an entry",
     "",
@@ -254,7 +271,7 @@ function assertUniqueUrls(
 
 function describeThresholds({ downloads, pushedDays, stars }: Thresholds) {
   return [
-    ...(stars ? [`At least ${stars.enter} stars on GitHub.`] : []),
+    ...(stars ? [`At least ${stars.enter} stars.`] : []),
     ...(downloads ? [`At least ${downloads.enter} downloads.`] : []),
     ...(pushedDays ? [`An update in the last ${pushedDays.enter} days.`] : []),
   ];

@@ -22,6 +22,7 @@ export default defineConfig({
         {
           label: "Reference",
           items: [
+            { slug: "topics" },
             { slug: "contract" },
             { slug: "data-files" },
             { slug: "rules" },
@@ -30,7 +31,10 @@ export default defineConfig({
           ],
         },
         { label: "Benchmark", items: [{ slug: "benchmark" }] },
-        { label: "Recipes", items: [{ slug: "recipes/ai-review" }] },
+        {
+          label: "Recipes",
+          items: [{ slug: "recipes/other-ci" }, { slug: "recipes/ai-review" }],
+        },
       ],
       social: [
         {
