@@ -10,12 +10,6 @@ const SINDRESORHUS = "sindresorhus/awesome";
 export default defineConfig({
   directory: "list",
   inspection,
-  markers: {
-    "lint-clean": "✅",
-    "lint-few": "🧹",
-    "lint-many": "🧹🧹",
-    sindresorhus: "📘",
-  },
   name: "Awesome Awesome",
   repository: "https://github.com/trueberryless/awesome-awesome",
   rules: [
