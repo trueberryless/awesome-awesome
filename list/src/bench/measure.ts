@@ -108,7 +108,7 @@ export interface Benchmark {
   baselines: Record<string, Baseline>;
   /** Problems `awesome check` finds besides the lint errors. */
   checkErrors: number;
-  /** Share of the live entries of sindresorhus/awesome in the list, in percent. */
+  /** Share of the live entries of the first baseline in the list, in percent. */
   coverage: number;
   deterministic: boolean;
   duplicateLinks: number;

@@ -1,9 +1,8 @@
 const NON_WORD_RE = /[^a-z0-9]+/g;
 
-/** Section for lists that neither sindresorhus/awesome nor a topic puts anywhere. */
+/** Section for lists without a known topic. */
 export const MORE = "More";
 
-/** The sections of sindresorhus/awesome, in their order. */
 export const SECTION_TITLES = [
   "Platforms",
   "Programming Languages",
@@ -30,8 +29,7 @@ export const SECTION_TITLES = [
   "Health and Social Science",
   "Events",
   "Testing",
-  "Miscellaneous",
-  "Related",
+  "Lists of Lists",
 ] as const;
 
 /** GitHub topics of each section. The first match wins, so narrow sections come before broad ones. */
@@ -379,7 +377,7 @@ export const TOPICS: [
       "zig",
     ],
   ],
-  ["Related", ["awesome-lists", "curated-lists", "list-of-lists"]],
+  ["Lists of Lists", ["awesome-lists", "curated-lists", "list-of-lists"]],
 ];
 
 export function toSectionId(title: string): string {

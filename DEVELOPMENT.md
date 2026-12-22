@@ -3,7 +3,7 @@
 This repository is a pnpm workspace:
 
 - [`packages/awesome-awesome/`](packages/awesome-awesome) contains the package.
-- [`list/`](list) contains the Awesome Awesome list. It writes the `README.md` and `CONTRIBUTING.md` in the root.
+- [`list/`](list) contains the Awesome Awesome list. The "Update" workflow writes its `README.md` and `CONTRIBUTING.md` to the root.
 - [`docs/`](docs) contains the documentation.
 
 ## Tests

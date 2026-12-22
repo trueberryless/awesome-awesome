@@ -17,14 +17,13 @@ const parsed = parseConfig(config);
 
 describe("sections", () => {
   test.each([
-    ["sindresorhus/awesome", "Books", ["security"], "books"],
-    ["topic:awesome", undefined, ["awesome", "security"], "security"],
-    ["topic:awesome", undefined, ["awesome", "python"], "programming-languages"],
-    ["topic:awesome", undefined, ["awesome"], "more"],
-  ])("sorts %s %s %j", (id, section, topics, expected) => {
+    [["awesome", "security"], "security"],
+    [["awesome", "python"], "programming-languages"],
+    [["awesome"], "more"],
+  ])("sorts %j into %s", (topics, expected) => {
     const match = classify(parsed, {
       signals: { ...SIGNALS, topics },
-      sources: [{ id, section }],
+      sources: [{ id: "topic:awesome" }],
       title: "Awesome",
     });
 
