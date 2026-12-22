@@ -20,6 +20,7 @@ const LIMITS: Record<string, RateLimit> = {
   "api.github.com/search": { concurrency: 1, interval: 2_100 },
   // https://crates.io/data-access#api
   "crates.io": { concurrency: 1, interval: 1_000 },
+  "raw.githubusercontent.com": { concurrency: 8, interval: 0 },
   "registry.npmjs.org": { concurrency: 8, interval: 0 },
 };
 

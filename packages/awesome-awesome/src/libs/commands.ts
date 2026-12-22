@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 
 import { checkState } from "./check.ts";
 import {
@@ -48,13 +48,11 @@ const EXIT_UNSAFE = 2;
 
 export async function runUpdate(environment: Environment): Promise<number> {
   const { log, now, root } = environment;
-  const { context, lookups } = createClients(environment);
-  const list = await loadList(root);
+  const { list, ...clients } = await prepare(environment);
 
   const { report, run, state } = await updateState({
     ...list,
-    context,
-    lookups,
+    ...clients,
     now,
     previousRun: parseRun(await readOptional(join(root, RUN_FILE))),
   });
@@ -74,8 +72,7 @@ export async function runImport(
   readme: string
 ): Promise<number> {
   const { log, now, root } = environment;
-  const { http, lookups } = createClients(environment);
-  const list = await loadList(root);
+  const { http, list, lookups } = await prepare(environment);
 
   const { imported, state } = await importList({
     ...list,
@@ -117,13 +114,16 @@ export async function runCheck(
       [CONTRIBUTING_FILE, renderContributing(config)],
     ] as const;
     for (const [name, expected] of files) {
-      if ((await readOptional(join(root, name))) !== expected) {
+      if (
+        (await readOptional(getOutputPath(root, config, name))) !== expected
+      ) {
         problems.push(`\`${name}\` is outdated, run \`awesome render\`.`);
       }
     }
   }
-  if (existsSync(join(root, README_FILE))) {
-    const errors = await lintReadme(join(root, README_FILE), { isOffline });
+  const readmePath = getOutputPath(root, config, README_FILE);
+  if (existsSync(readmePath)) {
+    const errors = await lintReadme(readmePath, { isOffline });
     problems.push(...errors.map((error) => `awesome-lint: ${error}`));
   }
 
@@ -159,8 +159,7 @@ export async function runCompare(
   references: string[]
 ): Promise<number> {
   const { log, now, root } = environment;
-  const { http, lookups } = createClients(environment);
-  const list = await loadList(root);
+  const { context, http, list, lookups } = await prepare(environment);
 
   const lists = await Promise.all(
     references.map(async (name) => ({
@@ -168,7 +167,13 @@ export async function runCompare(
       name,
     }))
   );
-  const comparisons = await compareLists({ ...list, lists, lookups, now });
+  const comparisons = await compareLists({
+    ...list,
+    context,
+    lists,
+    lookups,
+    now,
+  });
 
   const markdown = renderComparison(comparisons);
   await writeText(join(root, COMPARE_MARKDOWN_FILE), markdown);
@@ -179,6 +184,11 @@ export async function runCompare(
   log(markdown);
 
   return EXIT_OK;
+}
+
+async function prepare(environment: Environment) {
+  const list = await loadList(environment.root);
+  return { ...createClients(environment), list };
 }
 
 function createClients({ clients, root, token }: Environment): Clients {
@@ -223,8 +233,20 @@ async function writeList(
   const readme = renderReadme(template, config, state);
 
   await writeText(join(root, STATE_FILE), serializeState(state));
-  await writeText(join(root, README_FILE), readme);
-  await writeText(join(root, CONTRIBUTING_FILE), renderContributing(config));
+  await writeText(getOutputPath(root, config, README_FILE), readme);
+  await writeText(
+    getOutputPath(root, config, CONTRIBUTING_FILE),
+    renderContributing(config)
+  );
+}
+
+/** The README belongs to the root of the repository, wherever the list is. */
+function getOutputPath(
+  root: string,
+  { directory }: AwesomeConfig,
+  name: string
+) {
+  return join(root, relative(directory, "."), name);
 }
 
 async function loadMarkdown(

@@ -1,4 +1,10 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
@@ -65,6 +71,30 @@ describe("runUpdate", () => {
     expect(await updateAfter(7)).toBe(2);
     expect(read(".awesome/report.md")).toMatch(/^\*\*Unsafe:\*\*/);
   });
+});
+
+test("a list in a folder writes to the root of its repository", async () => {
+  const folder = join(list.root, "folder");
+  mkdirSync(folder);
+  for (const file of ["README.template.md", "data"]) {
+    cpSync(join(list.root, file), join(folder, file), { recursive: true });
+  }
+  writeFileSync(
+    join(folder, "awesome.config.ts"),
+    [
+      'import config from "../awesome.config.ts";',
+      'export default { ...config, directory: "folder" };',
+    ].join("\n")
+  );
+  const environment = { ...list.environment, root: folder };
+  await runUpdate(environment);
+
+  expect(read("README.md")).toContain("# Awesome Fixtures");
+  expect(read("CONTRIBUTING.md")).toContain(
+    "/blob/HEAD/folder/data/curated.yaml"
+  );
+  expect(existsSync(join(folder, "README.md"))).toBe(false);
+  expect(await runCheck(environment, { isOffline: true })).toBe(0);
 });
 
 describe("runCheck", () => {

@@ -5,7 +5,11 @@ import { parseCurated } from "../../src/libs/curated.ts";
 import { renderReadme } from "../../src/libs/render.ts";
 import type { Run } from "../../src/libs/run.ts";
 import { serializeState, type StateEntity } from "../../src/libs/state.ts";
-import type { Source, SourceItem } from "../../src/libs/types.ts";
+import type {
+  InspectionResult,
+  Source,
+  SourceItem,
+} from "../../src/libs/types.ts";
 import { updateState } from "../../src/libs/update.ts";
 import {
   addDays,
@@ -593,6 +597,105 @@ describe("triage", () => {
   });
 });
 
+describe("inspection", () => {
+  const alpha = { title: "Alpha", url: "https://alpha.dev" };
+  const listed = entity({
+    id: "url:alpha.dev",
+    title: "Alpha",
+    url: "https://alpha.dev",
+  });
+
+  test("holds new projects back and removes listed ones after the grace period", async () => {
+    const config = inspectWith({ exclusion: "no list", flags: ["good"] });
+    const sources = [source("docs", [alpha], { trusted: false })];
+    const fresh = await run({ config, sources });
+    const late = await run({ config, days: 6, sources, state: fresh.state });
+    const missing = await run({ config, sources, state: [listed] });
+    const removed = await run({
+      config,
+      days: 21,
+      sources,
+      state: missing.state,
+    });
+
+    expect(fresh.report.triage).toMatchObject([{ reason: "no list" }]);
+    expect(late.state).toMatchObject([{ flags: [], status: "candidate" }]);
+    expect(missing.state[0]?.status).toBe("missing");
+    expect(removed.report.removed).toMatchObject([{ reason: "no list" }]);
+  });
+
+  test("never excludes projects of trusted sources", async () => {
+    const { state } = await run({
+      config: inspectWith({ exclusion: "no list", flags: [] }),
+      sources: [source("docs", [alpha])],
+    });
+
+    expect(state[0]?.status).toBe("listed");
+  });
+
+  test("changes flags once a run six days later agrees", async () => {
+    const sources = [source("docs", [alpha])];
+    const good = inspectWith({ flags: ["good"] });
+    const first = await run({ config: good, sources, state: [listed] });
+    const early = await run({
+      config: good,
+      days: 5,
+      sources,
+      state: first.state,
+    });
+    const second = await run({
+      config: good,
+      days: 6,
+      sources,
+      state: first.state,
+    });
+    const flipped = await run({
+      config: inspectWith({ flags: [] }),
+      days: 6,
+      sources,
+      state: first.state,
+    });
+
+    expect(first.state).toMatchObject([
+      { flags: [], pending: { flags: ["good"], since: "2026-06-01" } },
+    ]);
+    expect(early.state).toEqual(first.state);
+    expect(second.state[0]?.flags).toEqual(["good"]);
+    expect(second.state[0]?.pending).toBeUndefined();
+    expect(flipped.state[0]?.pending).toBeUndefined();
+  });
+
+  test("changes nothing without an answer", async () => {
+    const state = [{ ...listed, flags: ["good"] }];
+    const sources = [source("docs", [alpha])];
+    const failing = await run({
+      config: {
+        inspection: {
+          flags: ["good"],
+          inspect: () => Promise.reject(new Error("broken")),
+        },
+      },
+      sources,
+      state,
+    });
+
+    expect(failing.state).toEqual(state);
+    expect(failing.report.unverified).toBe(1);
+  });
+});
+
+test("the source with the highest priority provides the profile", async () => {
+  const url = "https://alpha.dev";
+  const { state } = await run({
+    sources: [
+      source("first", [{ title: "First", url }]),
+      source("second", [{ title: "Second", url }], { priority: 1 }),
+    ],
+  });
+
+  expect(state[0]?.title).toBe("Second");
+});
+
 test("the order of sources' answers doesn't matter", async () => {
   const items: SourceItem[] = Array.from({ length: 30 }, (_, index) => ({
     description: `Tool ${index % 7}`,
@@ -665,6 +768,17 @@ function run({
     state,
     template,
   });
+}
+
+function inspectWith(
+  result: Omit<Extract<InspectionResult, { kind: "ok" }>, "kind">
+): Partial<AwesomeUserConfig> {
+  return {
+    inspection: {
+      flags: ["good"],
+      inspect: async () => ({ ...result, kind: "ok" }),
+    },
+  };
 }
 
 function source(

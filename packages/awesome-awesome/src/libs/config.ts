@@ -4,11 +4,12 @@ import { pathToFileURL } from "node:url";
 import { z } from "zod";
 
 import { throwAwesomeError } from "./error.ts";
-import { FLAGS, type Source } from "./types.ts";
+import { FLAGS, type Inspection, type Source } from "./types.ts";
 
 export const CONFIG_FILE = "awesome.config.ts";
 export const CURATED_SOURCE = "curated";
 
+const DIRECTORY_RE = /^(?!\/)(?!(?:.*\/)?\.\.(?:\/|$)).*(?<!\/)$/;
 const SECTION_ID_RE = /^[a-z0-9][a-z0-9-]*$/;
 const EMOJI_RE = /^\p{Extended_Pictographic}[\p{M}\u200d\p{Emoji}]*$/u;
 
@@ -73,14 +74,29 @@ const sourceSchema = z.custom<Source>(
   "Expected a source with an `id` and a `discover()` function."
 );
 
+const inspectionSchema = z.custom<Inspection>(
+  (value) =>
+    typeof value === "object" &&
+    value !== null &&
+    "flags" in value &&
+    Array.isArray(value.flags) &&
+    "inspect" in value &&
+    typeof value.inspect === "function",
+  "Expected `flags` and an `inspect()` function."
+);
+
 const configSchema = z
   .strictObject({
+    /** Folder of the list inside its repository. The README is always written to the root of the repository. */
+    directory: z
+      .string()
+      .regex(DIRECTORY_RE, "Expected a relative path without `..`.")
+      .default(""),
+    /** Checks the content of projects that qualify. */
+    inspection: inspectionSchema.optional(),
     /** Emoji appended to entries with a flag. */
     markers: z
-      .partialRecord(
-        z.enum(FLAGS),
-        z.string().regex(EMOJI_RE, "Expected a single emoji.")
-      )
+      .record(z.string(), z.string().regex(EMOJI_RE, "Expected an emoji."))
       .default({}),
     /** Name of the list. */
     name: z.string().min(1),
@@ -91,12 +107,22 @@ const configSchema = z
     sections: z.array(sectionSchema).min(1),
     /** Prefixes ignored when sorting. `@scope/` stands for any npm scope. */
     sortPrefixes: z.array(z.string().min(1)).default([]),
-    /** Earlier sources win when several provide a title, URL or description. */
-    sources: z.array(sourceSchema).default([]),
+    /** Earlier sources win when several with the same priority provide a title, URL or description. */
+    sources: z
+      .array(sourceSchema)
+      .default([])
+      .transform((sources) =>
+        sources.toSorted((a, b) => (b.priority ?? 0) - (a.priority ?? 0))
+      ),
     thresholds: thresholdsSchema.default({}),
   })
   .superRefine((config, context) => {
     const sections = getSectionPaths(config);
+    const flags: string[] = [
+      ...FLAGS,
+      ...(config.inspection?.flags ?? []),
+      ...config.sources.flatMap((source) => source.flags ?? []),
+    ];
     const sourceIds = [CURATED_SOURCE, ...config.sources.map(({ id }) => id)];
 
     for (const path of findDuplicates(sections)) {
@@ -104,6 +130,11 @@ const configSchema = z
     }
     for (const id of findDuplicates(sourceIds)) {
       context.addIssue(`The source id \`${id}\` is already taken.`);
+    }
+    for (const flag of Object.keys(config.markers)) {
+      if (!flags.includes(flag)) {
+        context.addIssue(`The marker for \`${flag}\` belongs to no flag.`);
+      }
     }
     for (const [index, rule] of config.rules.entries()) {
       if (!sections.includes(rule.section)) {

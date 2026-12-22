@@ -10,8 +10,15 @@ export const FLAGS = [
 export interface Source {
   /** Unique name, used in rules and reports. */
   id: string;
-  /** Flags every item of this source gets. */
+  /** Flags every item of this source gets, built-in or your own. */
   flags?: Flag[];
+  /**
+   * Sources with a higher priority win when several provide a title, URL or description. The order in the config decides
+   * between equal ones.
+   *
+   * @default 0
+   */
+  priority?: number;
   /**
    * Replaces the global thresholds for items of this source. An entity found by several sources only has to meet one of
    * them. Use `false` to skip thresholds.
@@ -87,6 +94,38 @@ export interface Thresholds {
   stars?: Threshold | undefined;
 }
 
+/** Looks at the content of projects that qualify, for example to tell real lists from other repositories. */
+export interface Inspection {
+  /** Every flag `inspect()` can return. They only change after two runs at least 6 days apart agree. */
+  flags: Flag[];
+  inspect(
+    project: InspectedProject,
+    context: InspectionContext
+  ): Promise<InspectionResult>;
+}
+
+export interface InspectedProject {
+  id: string;
+  repository?: Repository | undefined;
+  url: string;
+}
+
+export interface InspectionContext {
+  http: HttpClient;
+}
+
+export type InspectionResult =
+  | {
+      /**
+       * Why the project doesn't belong in the list. New projects go to triage, listed ones become missing. Projects from
+       * trusted sources stay.
+       */
+      exclusion?: string | undefined;
+      flags: Flag[];
+      kind: "ok";
+    }
+  | Unknown;
+
 export interface HttpClient {
   request(url: string, options?: HttpRequestOptions): Promise<HttpResult>;
 }
@@ -159,7 +198,7 @@ export interface Lookups {
   urls(urls: string[]): Promise<Map<string, Status>>;
 }
 
-export type Flag = (typeof FLAGS)[number];
+export type Flag = (typeof FLAGS)[number] | (string & {});
 
 export type Gone = { kind: "gone"; reason: string };
 

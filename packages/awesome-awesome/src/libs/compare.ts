@@ -3,23 +3,33 @@ import type { AwesomeConfig } from "./config.ts";
 import type { Curated } from "./curated.ts";
 import { gatherEntities, type Draft, type FactLookup } from "./facts.ts";
 import type { DiscoveredItem } from "./identity.ts";
+import { inspectAll } from "./inspect.ts";
 import { qualify } from "./lifecycle.ts";
 import { parseList } from "./list.ts";
 import { compareCodePoints } from "./sort.ts";
 import { isRendered, type StateEntity } from "./state.ts";
-import type { Lookups } from "./types.ts";
+import type { InspectionContext, InspectionResult, Lookups } from "./types.ts";
 import { parseGitHubKey } from "./url.ts";
 
 export const COMPARE_JSON_FILE = ".awesome/compare.json";
 export const COMPARE_MARKDOWN_FILE = ".awesome/compare.md";
 
 const COMPARE_SOURCE = "compare";
+// Reasons that hold no matter what the project contains.
+const DECIDED = new Set<Exclusion["reason"]>([
+  "archived",
+  "below threshold",
+  "gone",
+  "not a list entry",
+  "rejected",
+  "unknown",
+]);
 
 /** Compares the list with others and explains why their other entries aren't in it. */
 export async function compareLists(
   options: CompareOptions
 ): Promise<Comparison[]> {
-  const { config, curated, lists, lookups, now, state } = options;
+  const { config, context, curated, lists, lookups, now, state } = options;
   const listed = state.filter(isRendered);
 
   return Promise.all(
@@ -49,15 +59,27 @@ export async function compareLists(
         shared.flatMap(({ group }) => group.priors.map(({ id }) => id))
       );
 
+      const missing = theirs
+        .filter((draft) => !shared.includes(draft))
+        .map((draft) => ({
+          draft,
+          exclusion: getExclusion(draft, { config, getFacts, now }),
+        }));
+      const inspections = await inspectAll(
+        missing
+          .filter(({ exclusion }) => !DECIDED.has(exclusion.reason))
+          .map(({ draft }) => draft),
+        config.inspection,
+        context
+      );
+
       return {
         name,
         overlap: shared.map((draft) => toEntry(draft)),
-        onlyTheirs: theirs
-          .filter((draft) => !shared.includes(draft))
-          .map((draft) => ({
-            ...toEntry(draft),
-            ...getExclusion(draft, { config, getFacts, now }),
-          })),
+        onlyTheirs: missing.map(({ draft, exclusion }) => ({
+          ...toEntry(draft),
+          ...applyInspection(exclusion, inspections.get(draft.group.id)),
+        })),
         onlyOurs: listed
           .filter(({ id }) => !sharedIds.has(id))
           .map(({ id, title, url }) => ({ id, title, url }))
@@ -127,6 +149,19 @@ function getExclusion(
     : { reason: "triage" };
 }
 
+function applyInspection(
+  exclusion: Exclusion,
+  inspection: InspectionResult | undefined
+): Exclusion {
+  if (inspection?.kind === "unknown") {
+    return { detail: inspection.reason, reason: "unknown" };
+  }
+
+  return inspection?.exclusion === undefined
+    ? exclusion
+    : { detail: inspection.exclusion, reason: "triage" };
+}
+
 function renderEntries(
   title: string,
   entries: (ComparisonEntry & Partial<Exclusion>)[]
@@ -146,6 +181,7 @@ function toEntry({ group, profile }: Draft): ComparisonEntry {
 
 export interface CompareOptions {
   config: AwesomeConfig;
+  context: InspectionContext;
   curated: Curated;
   lists: { markdown: string; name: string }[];
   lookups: Lookups;

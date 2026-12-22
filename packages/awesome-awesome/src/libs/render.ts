@@ -11,7 +11,7 @@ import {
   stringifyList,
   type ListEntry,
 } from "./markdown.ts";
-import { compareCodePoints, getSortKey } from "./sort.ts";
+import { compareCodePoints, getSortKey, uniqueSorted } from "./sort.ts";
 import { isRendered, type StateEntity } from "./state.ts";
 import type { Thresholds } from "./types.ts";
 import { toKey } from "./url.ts";
@@ -68,13 +68,15 @@ export function getTemplateLinks(
 
 export function renderContributing(config: AwesomeConfig): string {
   const { name, repository, sections, sources, thresholds } = config;
-  const curatedUrl = `${repository.replace(/\/+$/, "")}/blob/HEAD/data/curated.yaml`;
+  const folder = config.directory ? `${config.directory}/` : "";
+  const curatedFile = `${folder}data/curated.yaml`;
+  const curatedUrl = `${repository.replace(/\/+$/, "")}/blob/HEAD/${curatedFile}`;
   const requirements = describeThresholds(thresholds);
 
   const lines = [
     `# Contributing to ${name}`,
     "",
-    `The README of this list is generated. Edits to \`README.md\`, \`CONTRIBUTING.md\` and \`data/state.json\` are overwritten.`,
+    `The README of this list is generated. Edits to \`README.md\`, \`CONTRIBUTING.md\` and \`${folder}data/state.json\` are overwritten.`,
     "",
     "## Add an entry",
     "",
@@ -82,7 +84,9 @@ export function renderContributing(config: AwesomeConfig): string {
       ? [
           "New projects are discovered automatically in these sources:",
           "",
-          ...sources.map(({ id }) => `- \`${id}\``),
+          ...uniqueSorted(sources.map(({ id }) => id)).map(
+            (id) => `- \`${id}\``
+          ),
           "",
         ]
       : []),
@@ -96,7 +100,7 @@ export function renderContributing(config: AwesomeConfig): string {
       : []),
     `It is listed once it qualifies in two runs at least ${CANDIDATE_DAYS} days apart.`,
     "",
-    `If something is missing, add it to \`includes\` in [\`data/curated.yaml\`](${curatedUrl}) and open a pull request.`,
+    `If something is missing, add it to \`includes\` in [\`${curatedFile}\`](${curatedUrl}) and open a pull request.`,
     "",
     "## Change or remove an entry",
     "",

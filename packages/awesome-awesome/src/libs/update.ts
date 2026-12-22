@@ -13,19 +13,22 @@ import {
   type Facts,
 } from "./facts.ts";
 import type { DiscoveredItem, Group } from "./identity.ts";
-import { qualify, transition, type Verdict } from "./lifecycle.ts";
+import { inspectAll } from "./inspect.ts";
+import { qualify, settleFlags, transition, type Verdict } from "./lifecycle.ts";
 import { getTemplateLinks } from "./render.ts";
 import { sortEntries, type Report } from "./report.ts";
 import type { Run, RunEntity } from "./run.ts";
+
 import { uniqueSorted } from "./sort.ts";
 import { isRendered, type StateEntity } from "./state.ts";
 import {
-  FLAGS,
   type Flag,
+  type InspectionResult,
   type Lookups,
   type Signals,
   type Source,
   type SourceContext,
+  type Status,
   type Thresholds,
 } from "./types.ts";
 import { toKey } from "./url.ts";
@@ -35,7 +38,8 @@ const MIN_SOURCE_SHARE = 0.8;
 
 /** Runs the whole lifecycle once, without touching the file system. */
 export async function updateState(options: UpdateOptions): Promise<Update> {
-  const { config, curated, lookups, previousRun, state, template } = options;
+  const { config, context, curated, lookups, previousRun, state, template } =
+    options;
 
   const discoveries = await discoverSources(config.sources, options);
   const items = [
@@ -61,13 +65,23 @@ export async function updateState(options: UpdateOptions): Promise<Update> {
     templateLinks.flatMap((url) => resolver.resolve(url)?.key ?? [])
   );
   const previousSources = getPreviousSources(previousRun);
-  const decisions = drafts.map((draft) =>
-    decide(draft, {
+  const judgements = drafts.map((draft) =>
+    judge(draft, { ...options, degraded, getFacts, previousSources })
+  );
+  const inspections = await inspectAll(
+    judgements
+      .filter(
+        ({ draft, isFrozen, verdict }) =>
+          draft.rejection === undefined && !isFrozen && verdict.result === "in"
+      )
+      .map(({ draft }) => draft),
+    config.inspection,
+    context
+  );
+  const decisions = judgements.map((judgement) =>
+    decide(judgement, inspections.get(judgement.draft.group.id), {
       ...options,
       coveredKeys,
-      degraded,
-      getFacts,
-      previousSources,
     })
   );
 
@@ -135,17 +149,17 @@ function getCuratedItems({ includes, pinned }: Curated): DiscoveredItem[] {
   }));
 }
 
-function decide(draft: Draft, options: DecideOptions): Decision {
-  const { config, coveredKeys, getFacts, now } = options;
-  const { group, isPinned, keys, override, rejection } = draft;
+function judge(draft: Draft, options: JudgeOptions): Judgement {
+  const { config, getFacts, now } = options;
+  const { group, isPinned, rejection } = draft;
   const [prior] = group.priors;
-  const isRejected = rejection !== undefined;
   const sources = uniqueSorted(group.items.map(({ source }) => source));
   const { isFrozen, knownSources } = getFreshness(draft, sources, options);
 
-  const { signals, status }: Facts = isRejected
-    ? { signals: mergeSignals(group, []), status: { kind: "ok" } }
-    : getFacts(draft);
+  const { signals, status }: Facts =
+    rejection !== undefined
+      ? { signals: mergeSignals(group, []), status: { kind: "ok" } }
+      : getFacts(draft);
   const verdict = qualify({
     isListed: prior !== undefined && isRendered(prior),
     now,
@@ -153,6 +167,32 @@ function decide(draft: Draft, options: DecideOptions): Decision {
     status,
     thresholds: getThresholds(config, sources, isPinned),
   });
+
+  return { draft, isFrozen, knownSources, signals, sources, status, verdict };
+}
+
+function decide(
+  {
+    draft,
+    isFrozen,
+    knownSources,
+    signals,
+    sources,
+    status,
+    verdict,
+  }: Judgement,
+  inspection: InspectionResult | undefined,
+  { config, coveredKeys, now }: DecideOptions
+): Decision {
+  const { group, isPinned, keys, override, rejection } = draft;
+  const [prior] = group.priors;
+  const wasRendered = prior !== undefined && isRendered(prior);
+  const isTrusted =
+    isPinned ||
+    sources.includes(CURATED_SOURCE) ||
+    config.sources.some(({ id, trusted }) => trusted && sources.includes(id));
+  const exclusion =
+    inspection?.kind === "ok" && !isTrusted ? inspection.exclusion : undefined;
 
   const isCurrent = !isFrozen && status.kind === "ok";
   const { classification, section } = getSection({
@@ -166,17 +206,22 @@ function decide(draft: Draft, options: DecideOptions): Decision {
   });
 
   const isCovered = keys.some((key) => coveredKeys.has(key));
+  const outcome = getOutcome(
+    verdict,
+    inspection,
+    wasRendered ? exclusion : undefined
+  );
   const next = transition({
-    isEligible: section !== null && !isCovered,
+    isEligible:
+      section !== null &&
+      !isCovered &&
+      (wasRendered || exclusion === undefined),
     isFrozen,
-    isRejected,
-    isTrusted:
-      isPinned ||
-      sources.includes(CURATED_SOURCE) ||
-      config.sources.some(({ id, trusted }) => trusted && sources.includes(id)),
+    isRejected: rejection !== undefined,
+    isTrusted,
     now,
     prior,
-    verdict,
+    verdict: outcome,
   });
 
   // Entities nobody sees keep their content, so the state only changes with their status.
@@ -186,6 +231,13 @@ function decide(draft: Draft, options: DecideOptions): Decision {
   const { flags, ...content } = isStored
     ? { ...prior, ...applyOverride(prior, override) }
     : draft.profile;
+  const { flags: inspected, pending } = getInspectedFlags(
+    // Projects in triage have no flags anyone sees.
+    isUnseen && exclusion !== undefined ? undefined : inspection,
+    prior,
+    config,
+    now
+  );
 
   return {
     classification,
@@ -197,14 +249,16 @@ function decide(draft: Draft, options: DecideOptions): Decision {
       url: content.url,
       description: content.description,
       section,
-      flags: getFlags(flags, signals, isPinned),
+      flags: getFlags({ config, flags, inspected, isPinned, signals }),
       ...next,
+      ...(pending && { pending }),
     },
+    exclusion,
     isCovered,
     knownSources,
     section,
     signals,
-    verdict,
+    verdict: outcome,
   };
 }
 
@@ -212,7 +266,7 @@ function decide(draft: Draft, options: DecideOptions): Decision {
 function getFreshness(
   { group: { priors }, keys }: Draft,
   sources: string[],
-  { degraded, previousSources }: DecideOptions
+  { degraded, previousSources }: JudgeOptions
 ) {
   const previous = keys.flatMap((key) => previousSources.get(key) ?? []);
   const knownSources = uniqueSorted([
@@ -290,14 +344,56 @@ function getSection({
   };
 }
 
-function getFlags(flags: Flag[], signals: Signals, isPinned: boolean) {
+function getOutcome(
+  verdict: Verdict,
+  inspection: InspectionResult | undefined,
+  exclusion: string | undefined
+): Verdict {
+  if (inspection?.kind === "unknown") {
+    return { reason: inspection.reason, result: "unknown" };
+  }
+
+  return exclusion === undefined
+    ? verdict
+    : { reason: exclusion, result: "out" };
+}
+
+function getInspectedFlags(
+  inspection: InspectionResult | undefined,
+  prior: StateEntity | undefined,
+  config: AwesomeConfig,
+  now: Date
+) {
+  const flags = config.inspection?.flags ?? [];
+  const current = (prior?.flags ?? []).filter((flag) => flags.includes(flag));
+  if (inspection?.kind !== "ok") {
+    return { flags: current, pending: prior?.pending };
+  }
+
+  return settleFlags({
+    current,
+    now,
+    observed: inspection.flags.filter((flag) => flags.includes(flag)),
+    pending: prior?.pending,
+  });
+}
+
+function getFlags({
+  config,
+  flags,
+  inspected,
+  isPinned,
+  signals,
+}: FlagOptions) {
   const all = new Set<Flag>(flags);
+  for (const flag of config.inspection?.flags ?? []) all.delete(flag);
+  for (const flag of inspected) all.add(flag);
   all.delete("pinned");
   if (signals.bin) all.add("cli");
   if (signals.isTemplate) all.add("template");
   if (isPinned) all.add("pinned");
 
-  return FLAGS.filter((flag) => all.has(flag));
+  return uniqueSorted(all);
 }
 
 function createReport(
@@ -319,7 +415,7 @@ function createReport(
   };
 
   for (const decision of decisions) {
-    const { draft, entity, isCovered, section, verdict } = decision;
+    const { draft, entity, exclusion, isCovered, section, verdict } = decision;
     const [prior] = draft.group.priors;
     const wasRendered = prior !== undefined && isRendered(prior);
     const isNowRendered = entity !== undefined && isRendered(entity);
@@ -327,12 +423,13 @@ function createReport(
     const entry = { id: draft.group.id, title, url };
 
     if (wasRendered && verdict.result === "unknown") report.unverified += 1;
-    if (entity?.status === "candidate" && (section === null || isCovered)) {
+    const isInTriage = section === null || isCovered || exclusion !== undefined;
+    if (entity?.status === "candidate" && isInTriage) {
       report.triage.push({
         ...entry,
         reason: isCovered
           ? "already linked in the README template"
-          : "no rule matches",
+          : (exclusion ?? "no rule matches"),
       });
     }
 
@@ -473,15 +570,38 @@ interface Discovery {
 
 interface DecideOptions extends UpdateOptions {
   coveredKeys: Set<string>;
+}
+
+interface JudgeOptions extends UpdateOptions {
   degraded: Set<string>;
   getFacts: FactLookup;
   previousSources: Map<string, string[]>;
+}
+
+interface Judgement {
+  draft: Draft;
+  isFrozen: boolean;
+  knownSources: string[];
+  signals: Signals;
+  sources: string[];
+  status: Status;
+  verdict: Verdict;
+}
+
+interface FlagOptions {
+  config: AwesomeConfig;
+  flags: Flag[];
+  inspected: Flag[];
+  isPinned: boolean;
+  signals: Signals;
 }
 
 interface Decision {
   classification: string;
   draft: Draft;
   entity: StateEntity | undefined;
+  /** Why the inspection keeps the project out. */
+  exclusion: string | undefined;
   isCovered: boolean;
   knownSources: string[];
   section: string | null;

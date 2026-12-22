@@ -5,6 +5,7 @@ import { parseCurated } from "../../src/libs/curated.ts";
 import type { StateEntity } from "../../src/libs/state.ts";
 import {
   createConfig,
+  createContext,
   createFakeLookups,
   createRepository,
   NOW,
@@ -69,6 +70,7 @@ test.each<[string, World, Partial<StateEntity> | undefined, string]>([
 
   const [comparison] = await compareLists({
     config: createConfig(),
+    context: createContext(),
     curated: parseCurated("", []),
     lists: [{ markdown: `## Tools\n\n- [A](${REPOSITORY_URL})`, name: "a" }],
     lookups: createFakeLookups(world),
@@ -77,4 +79,29 @@ test.each<[string, World, Partial<StateEntity> | undefined, string]>([
   });
 
   expect(comparison?.onlyTheirs).toMatchObject([{ reason }]);
+});
+
+test("explains what the inspection found", async () => {
+  const [comparison] = await compareLists({
+    config: createConfig({
+      inspection: {
+        flags: [],
+        inspect: async () => ({
+          exclusion: "not a list",
+          flags: [],
+          kind: "ok",
+        }),
+      },
+    }),
+    context: createContext(),
+    curated: parseCurated("", []),
+    lists: [{ markdown: `- [a](${REPOSITORY_URL})`, name: "theirs" }],
+    lookups: createFakeLookups({ repositories: [createRepository(1, "o/a")] }),
+    now: NOW,
+    state: [],
+  });
+
+  expect(comparison?.onlyTheirs).toMatchObject([
+    { detail: "not a list", reason: "triage" },
+  ]);
 });

@@ -34,7 +34,9 @@ describe("parseConfig", () => {
       { thresholds: { pushedDays: { enter: 2, exit: 1 } } },
       "can't be stricter",
     ],
-    [{ markers: { cli: "cli" } }, "Expected a single emoji"],
+    [{ markers: { nope: "⭐" } }, "`nope` belongs to no flag"],
+    [{ directory: "../list" }, "Expected a relative path"],
+    [{ markers: { cli: "cli" } }, "Expected an emoji"],
     [
       {
         rules: [],
