@@ -1,0 +1,388 @@
+{
+  "synthetic": true,
+  "interactions": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://api.github.com/graphql",
+        "body": "{\"query\":\"query ($ids: [ID!]!) {\\nnodes(ids: $ids) { ... on Repository {\\n  databaseId\\n  description\\n  homepageUrl\\n  id\\n  isArchived\\n  isDisabled\\n  isPrivate\\n  isTemplate\\n  name\\n  owner { login }\\n  primaryLanguage { name }\\n  pushedAt\\n  repositoryTopics(first: 20) { nodes { topic { name } } }\\n  stargazerCount\\n} }\\n}\",\"variables\":{\"ids\":[\"R_kgDOAAAD6Q\",\"R_kgDOAAAD6g\"]}}"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "data": {
+            "nodes": [
+              {
+                "databaseId": 1001,
+                "description": "Say hello from your Starlight docs",
+                "homepageUrl": "https://hello.example.com",
+                "id": "R_kgDOAAAD6Q",
+                "isArchived": false,
+                "isDisabled": false,
+                "isPrivate": false,
+                "isTemplate": false,
+                "name": "starlight-hello",
+                "owner": {
+                  "login": "octocat"
+                },
+                "primaryLanguage": {
+                  "name": "TypeScript"
+                },
+                "pushedAt": "2026-05-01T00:00:00Z",
+                "repositoryTopics": {
+                  "nodes": [
+                    {
+                      "topic": {
+                        "name": "starlight"
+                      }
+                    },
+                    {
+                      "topic": {
+                        "name": "starlight-plugin"
+                      }
+                    }
+                  ]
+                },
+                "stargazerCount": 120
+              },
+              {
+                "databaseId": 1002,
+                "description": null,
+                "homepageUrl": null,
+                "id": "R_kgDOAAAD6g",
+                "isArchived": false,
+                "isDisabled": false,
+                "isPrivate": false,
+                "isTemplate": false,
+                "name": "starlight-octo",
+                "owner": {
+                  "login": "octo-org"
+                },
+                "primaryLanguage": {
+                  "name": "Astro"
+                },
+                "pushedAt": "2026-05-01T00:00:00Z",
+                "repositoryTopics": {
+                  "nodes": [
+                    {
+                      "topic": {
+                        "name": "starlight-plugin"
+                      }
+                    }
+                  ]
+                },
+                "stargazerCount": 12
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://api.github.com/graphql",
+        "body": "{\"query\":\"query ($ids: [ID!]!) {\\nnodes(ids: $ids) { ... on Repository {\\n  databaseId\\n  description\\n  homepageUrl\\n  id\\n  isArchived\\n  isDisabled\\n  isPrivate\\n  isTemplate\\n  name\\n  owner { login }\\n  primaryLanguage { name }\\n  pushedAt\\n  repositoryTopics(first: 20) { nodes { topic { name } } }\\n  stargazerCount\\n} }\\n}\",\"variables\":{\"ids\":[\"R_kgDOAAAD6Q\"]}}"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "data": {
+            "nodes": [
+              {
+                "databaseId": 1001,
+                "description": "Say hello from your Starlight docs",
+                "homepageUrl": "https://hello.example.com",
+                "id": "R_kgDOAAAD6Q",
+                "isArchived": false,
+                "isDisabled": false,
+                "isPrivate": false,
+                "isTemplate": false,
+                "name": "starlight-hello",
+                "owner": {
+                  "login": "octocat"
+                },
+                "primaryLanguage": {
+                  "name": "TypeScript"
+                },
+                "pushedAt": "2026-05-01T00:00:00Z",
+                "repositoryTopics": {
+                  "nodes": [
+                    {
+                      "topic": {
+                        "name": "starlight"
+                      }
+                    },
+                    {
+                      "topic": {
+                        "name": "starlight-plugin"
+                      }
+                    }
+                  ]
+                },
+                "stargazerCount": 120
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://api.github.com/graphql",
+        "body": "{\"query\":\"query {\\nq0: node(id: \\\"R_kgDOAAAH0Q\\\") { ... on Repository { object(expression: \\\"HEAD:packages/starlight\\\") { __typename } } }\\nq1: node(id: \\\"R_kgDOAAAH0Q\\\") { ... on Repository { object(expression: \\\"HEAD:does/not/exist\\\") { __typename } } }\\n}\"}"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "data": {
+            "q0": {
+              "object": {
+                "__typename": "Tree"
+              }
+            },
+            "q1": {
+              "object": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://api.github.com/graphql",
+        "body": "{\"query\":\"query {\\nq0: repository(owner: \\\"withastro\\\", name: \\\"starlight\\\") {\\n  databaseId\\n  description\\n  homepageUrl\\n  id\\n  isArchived\\n  isDisabled\\n  isPrivate\\n  isTemplate\\n  name\\n  owner { login }\\n  primaryLanguage { name }\\n  pushedAt\\n  repositoryTopics(first: 20) { nodes { topic { name } } }\\n  stargazerCount\\n}\\nq1: repository(owner: \\\"trueberryless\\\", name: \\\"does-not-exist\\\") {\\n  databaseId\\n  description\\n  homepageUrl\\n  id\\n  isArchived\\n  isDisabled\\n  isPrivate\\n  isTemplate\\n  name\\n  owner { login }\\n  primaryLanguage { name }\\n  pushedAt\\n  repositoryTopics(first: 20) { nodes { topic { name } } }\\n  stargazerCount\\n}\\n}\"}"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "data": {
+            "q0": {
+              "databaseId": 2001,
+              "description": "Build beautiful, accessible, high-performance documentation websites with Astro",
+              "homepageUrl": "https://starlight.astro.build",
+              "id": "R_kgDOAAAH0Q",
+              "isArchived": false,
+              "isDisabled": false,
+              "isPrivate": false,
+              "isTemplate": false,
+              "name": "starlight",
+              "owner": {
+                "login": "withastro"
+              },
+              "primaryLanguage": {
+                "name": "TypeScript"
+              },
+              "pushedAt": "2026-05-01T00:00:00Z",
+              "repositoryTopics": {
+                "nodes": [
+                  {
+                    "topic": {
+                      "name": "docs"
+                    }
+                  },
+                  {
+                    "topic": {
+                      "name": "astro"
+                    }
+                  }
+                ]
+              },
+              "stargazerCount": 7000
+            },
+            "q1": null
+          },
+          "errors": [
+            {
+              "type": "NOT_FOUND",
+              "path": ["q1"],
+              "locations": [
+                {
+                  "line": 1,
+                  "column": 1
+                }
+              ],
+              "message": "Could not resolve to a Repository with the name 'trueberryless/does-not-exist'."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.github.com/repositories/1001"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "id": 1001,
+          "node_id": "R_kgDOAAAD6Q",
+          "name": "starlight-hello",
+          "full_name": "octocat/starlight-hello",
+          "owner": {
+            "login": "octocat",
+            "id": 10001,
+            "node_id": "O_1001",
+            "type": "Organization",
+            "url": "https://api.github.com/users/octocat",
+            "html_url": "https://github.com/octocat"
+          },
+          "private": false,
+          "html_url": "https://github.com/octocat/starlight-hello",
+          "description": "Say hello from your Starlight docs",
+          "fork": false,
+          "url": "https://api.github.com/repos/octocat/starlight-hello",
+          "created_at": "2024-01-01T00:00:00Z",
+          "updated_at": "2026-05-02T00:00:00Z",
+          "pushed_at": "2026-05-01T00:00:00Z",
+          "homepage": "https://hello.example.com",
+          "size": 1024,
+          "stargazers_count": 120,
+          "watchers_count": 120,
+          "language": "TypeScript",
+          "forks_count": 3,
+          "open_issues_count": 1,
+          "master_branch": "main",
+          "default_branch": "main",
+          "archived": false,
+          "disabled": false,
+          "is_template": false,
+          "visibility": "public",
+          "topics": ["starlight", "starlight-plugin"],
+          "license": {
+            "key": "mit",
+            "name": "MIT License",
+            "url": "https://api.github.com/licenses/mit",
+            "spdx_id": "MIT",
+            "node_id": "MDc6TGljZW5zZW1pdA=="
+          },
+          "score": 1
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.github.com/search/repositories?order=desc&page=1&per_page=100&q=topic%3Astarlight-plugin&sort=stars"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "total_count": 2,
+          "incomplete_results": false,
+          "items": [
+            {
+              "id": 1001,
+              "node_id": "R_kgDOAAAD6Q",
+              "name": "starlight-hello",
+              "full_name": "octocat/starlight-hello",
+              "owner": {
+                "login": "octocat",
+                "id": 10001,
+                "node_id": "O_1001",
+                "type": "Organization",
+                "url": "https://api.github.com/users/octocat",
+                "html_url": "https://github.com/octocat"
+              },
+              "private": false,
+              "html_url": "https://github.com/octocat/starlight-hello",
+              "description": "Say hello from your Starlight docs",
+              "fork": false,
+              "url": "https://api.github.com/repos/octocat/starlight-hello",
+              "created_at": "2024-01-01T00:00:00Z",
+              "updated_at": "2026-05-02T00:00:00Z",
+              "pushed_at": "2026-05-01T00:00:00Z",
+              "homepage": "https://hello.example.com",
+              "size": 1024,
+              "stargazers_count": 120,
+              "watchers_count": 120,
+              "language": "TypeScript",
+              "forks_count": 3,
+              "open_issues_count": 1,
+              "master_branch": "main",
+              "default_branch": "main",
+              "archived": false,
+              "disabled": false,
+              "is_template": false,
+              "visibility": "public",
+              "topics": ["starlight", "starlight-plugin"],
+              "license": {
+                "key": "mit",
+                "name": "MIT License",
+                "url": "https://api.github.com/licenses/mit",
+                "spdx_id": "MIT",
+                "node_id": "MDc6TGljZW5zZW1pdA=="
+              },
+              "score": 1
+            },
+            {
+              "id": 1002,
+              "node_id": "R_kgDOAAAD6g",
+              "name": "starlight-octo",
+              "full_name": "octo-org/starlight-octo",
+              "owner": {
+                "login": "octo-org",
+                "id": 10002,
+                "node_id": "O_1002",
+                "type": "Organization",
+                "url": "https://api.github.com/users/octo-org",
+                "html_url": "https://github.com/octo-org"
+              },
+              "private": false,
+              "html_url": "https://github.com/octo-org/starlight-octo",
+              "description": null,
+              "fork": false,
+              "url": "https://api.github.com/repos/octo-org/starlight-octo",
+              "created_at": "2024-01-01T00:00:00Z",
+              "updated_at": "2026-05-02T00:00:00Z",
+              "pushed_at": "2026-05-01T00:00:00Z",
+              "homepage": null,
+              "size": 1024,
+              "stargazers_count": 12,
+              "watchers_count": 12,
+              "language": "Astro",
+              "forks_count": 3,
+              "open_issues_count": 1,
+              "master_branch": "main",
+              "default_branch": "main",
+              "archived": false,
+              "disabled": false,
+              "is_template": false,
+              "visibility": "public",
+              "topics": ["starlight-plugin"],
+              "license": {
+                "key": "mit",
+                "name": "MIT License",
+                "url": "https://api.github.com/licenses/mit",
+                "spdx_id": "MIT",
+                "node_id": "MDc6TGljZW5zZW1pdA=="
+              },
+              "score": 1
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
