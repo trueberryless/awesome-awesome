@@ -1,0 +1,180 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { z } from "zod";
+
+import { throwAwesomeError } from "./error.ts";
+import { FLAGS, type Source } from "./types.ts";
+
+export const CONFIG_FILE = "awesome.config.ts";
+export const CURATED_SOURCE = "curated";
+
+const SECTION_ID_RE = /^[a-z0-9][a-z0-9-]*$/;
+const EMOJI_RE = /^\p{Extended_Pictographic}[\p{M}\u200d\p{Emoji}]*$/u;
+
+const oneOrMore = z
+  .union([z.string(), z.array(z.string()).min(1)])
+  .transform((value) => (Array.isArray(value) ? value : [value]));
+
+const thresholdSchema = z.strictObject({
+  enter: z.number().nonnegative(),
+  exit: z.number().nonnegative(),
+});
+const minimumSchema = thresholdSchema.refine(
+  ({ enter, exit }) => exit <= enter,
+  "`exit` can't be stricter than `enter`."
+);
+const maximumSchema = thresholdSchema.refine(
+  ({ enter, exit }) => exit >= enter,
+  "`exit` can't be stricter than `enter`."
+);
+const thresholdsSchema = z.strictObject({
+  downloads: minimumSchema.optional(),
+  pushedDays: maximumSchema.optional(),
+  stars: minimumSchema.optional(),
+});
+
+const subsectionSchema = z.strictObject({
+  /** Used in rules, overrides and the state. */
+  id: z.string().regex(SECTION_ID_RE),
+  /** Markdown shown below the heading. */
+  intro: z.string().optional(),
+  title: z.string().min(1),
+});
+const sectionSchema = subsectionSchema.extend({
+  subsections: z.array(subsectionSchema).default([]),
+});
+
+const ruleSchema = z.strictObject({
+  /** Matches entities with or without an executable. */
+  bin: z.boolean().optional(),
+  isTemplate: z.boolean().optional(),
+  keywords: oneOrMore.optional(),
+  /** Primary language on GitHub, or `Rust` for crates. */
+  language: oneOrMore.optional(),
+  /** Tested against the title and every package and repository name. */
+  name: z.instanceof(RegExp).optional(),
+  peerDependencies: oneOrMore.optional(),
+  /** Section id, or `section/subsection`. */
+  section: z.string(),
+  source: oneOrMore.optional(),
+  sourceSection: oneOrMore.optional(),
+  topics: oneOrMore.optional(),
+});
+
+const sourceSchema = z.custom<Source>(
+  (value) =>
+    typeof value === "object" &&
+    value !== null &&
+    "id" in value &&
+    typeof value.id === "string" &&
+    "discover" in value &&
+    typeof value.discover === "function",
+  "Expected a source with an `id` and a `discover()` function."
+);
+
+const configSchema = z
+  .strictObject({
+    /** Emoji appended to entries with a flag. */
+    markers: z
+      .partialRecord(
+        z.enum(FLAGS),
+        z.string().regex(EMOJI_RE, "Expected a single emoji.")
+      )
+      .default({}),
+    /** Name of the list. */
+    name: z.string().min(1),
+    /** GitHub repository of the list. */
+    repository: z.url(),
+    /** The first matching rule decides the section. */
+    rules: z.array(ruleSchema).default([]),
+    sections: z.array(sectionSchema).min(1),
+    /** Prefixes ignored when sorting. `@scope/` stands for any npm scope. */
+    sortPrefixes: z.array(z.string().min(1)).default([]),
+    /** Earlier sources win when several provide a title, URL or description. */
+    sources: z.array(sourceSchema).default([]),
+    thresholds: thresholdsSchema.default({}),
+  })
+  .superRefine((config, context) => {
+    const sections = getSectionPaths(config);
+    const sourceIds = [CURATED_SOURCE, ...config.sources.map(({ id }) => id)];
+
+    for (const path of findDuplicates(sections)) {
+      context.addIssue(`The section \`${path}\` is defined twice.`);
+    }
+    for (const id of findDuplicates(sourceIds)) {
+      context.addIssue(`The source id \`${id}\` is already taken.`);
+    }
+    for (const [index, rule] of config.rules.entries()) {
+      if (!sections.includes(rule.section)) {
+        context.addIssue(
+          `Rule ${index + 1} uses the unknown section \`${rule.section}\`.`
+        );
+      }
+      for (const id of rule.source ?? []) {
+        if (!sourceIds.includes(id)) {
+          context.addIssue(
+            `Rule ${index + 1} uses the unknown source \`${id}\`.`
+          );
+        }
+      }
+    }
+    for (const source of config.sources) {
+      if (!source.thresholds) continue;
+      const result = thresholdsSchema.safeParse(source.thresholds);
+      if (!result.success) {
+        context.addIssue(
+          `The thresholds of the source \`${source.id}\` are invalid.`
+        );
+      }
+    }
+  });
+
+export function defineConfig(config: AwesomeUserConfig): AwesomeUserConfig {
+  return config;
+}
+
+export function parseConfig(config: unknown): AwesomeConfig {
+  const result = configSchema.safeParse(config);
+  if (!result.success) {
+    throwAwesomeError(
+      `\`${CONFIG_FILE}\` is invalid:\n${z.prettifyError(result.error)}`
+    );
+  }
+
+  return result.data;
+}
+
+export async function loadConfig(root: string): Promise<AwesomeConfig> {
+  const path = join(root, CONFIG_FILE);
+  if (!existsSync(path)) {
+    throwAwesomeError(
+      `\`${CONFIG_FILE}\` is missing.`,
+      "Run the command in the root of a list repository."
+    );
+  }
+
+  const module: { default?: unknown } = await import(pathToFileURL(path).href);
+  return parseConfig(module.default);
+}
+
+/** Every valid value of `section`, in the order they are rendered. */
+export function getSectionPaths({
+  sections,
+}: Pick<AwesomeConfig, "sections">): string[] {
+  return sections.flatMap(({ id, subsections }) => [
+    id,
+    ...subsections.map((subsection) => `${id}/${subsection.id}`),
+  ]);
+}
+
+function findDuplicates(values: string[]) {
+  return new Set(
+    values.filter((value, index) => values.indexOf(value) !== index)
+  );
+}
+
+export type AwesomeUserConfig = z.input<typeof configSchema>;
+export type AwesomeConfig = z.output<typeof configSchema>;
+export type Rule = AwesomeConfig["rules"][number];
+export type Section = AwesomeConfig["sections"][number];
