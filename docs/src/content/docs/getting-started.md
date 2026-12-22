@@ -1,6 +1,6 @@
 ---
 title: Getting started
-description: Set up a list repository and keep it up to date with GitHub Actions.
+description: Set up a list repository and keep it up to date.
 ---
 
 `awesome-awesome` generates the README of an awesome list. You describe where projects come from and which sections exist, and the `awesome` command finds the projects, sorts them into sections and removes the ones that are gone. You need Node.js 24 or later.
@@ -13,7 +13,20 @@ Install the package in the repository of your list:
 npm install --save-dev awesome-awesome
 ```
 
-Create `awesome.config.ts`. This list collects Starlight plugins from npm and has a single section:
+Create `awesome.config.ts`. A [topic](/topics/) with a few tags is enough to search many platforms and to get default sections:
+
+```ts
+// awesome.config.ts
+import { defineConfig } from "awesome-awesome";
+
+export default defineConfig({
+  name: "Awesome AT Protocol",
+  repository: "https://github.com/me/awesome-atproto",
+  topic: { tags: ["atproto", "bluesky"] },
+});
+```
+
+If you want to decide where projects come from and how they are sorted, set the [sources](/adapters/), sections and [rules](/rules/) yourself. This list collects Starlight plugins from npm and has a single section:
 
 ```ts
 // awesome.config.ts
@@ -28,12 +41,12 @@ export default defineConfig({
 });
 ```
 
-Create `README.template.md` with everything you write by hand. The entries replace `{{sections}}`, and the table of contents replaces `{{toc}}`:
+To write your own introduction, create `README.template.md` with everything around the entries. Without it, the README gets a short default one. The entries replace `{{sections}}`, and the table of contents replaces `{{toc}}`:
 
 ```md
-# Awesome Starlight [![Awesome](https://awesome.re/badge.svg)](https://awesome.re)
+# Awesome AT Protocol [![Awesome](https://awesome.re/badge.svg)](https://awesome.re)
 
-> Plugins for Starlight.
+> Apps, tools and libraries for the AT Protocol.
 
 ## Contents
 
@@ -56,7 +69,7 @@ If you already have a list, start from its entries. Entries keep their section w
 npx awesome import README.md
 ```
 
-Then run the first update. Projects on GitHub are only checked with a token in `GITHUB_TOKEN`:
+Then run the first update. A token in `GITHUB_TOKEN` is optional, but `awesome-awesome` needs it to search GitHub and to see stars:
 
 ```shell
 npx awesome update
@@ -83,7 +96,7 @@ Commands exit with `0` when they succeed and with `1` when they fail. `awesome u
 
 ## Update the list in CI
 
-This workflow updates the list every week. It commits only when something changed and uses the report as the commit body:
+This workflow for GitHub Actions updates the list every week. For GitLab, Forgejo, Tangled and cron, see [Run it on any CI](/recipes/other-ci/). It commits only when something changed and uses the report as the commit body:
 
 ```yaml
 # .github/workflows/update.yaml

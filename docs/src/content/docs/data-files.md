@@ -8,7 +8,7 @@ A list repository contains files that you write and files that `awesome-awesome`
 | File                 | Written by        | Content                                   |
 | -------------------- | ----------------- | ----------------------------------------- |
 | `awesome.config.ts`  | You               | Sources, sections, rules and limits       |
-| `README.template.md` | You               | The text around the entries               |
+| `README.template.md` | You               | The text around the entries, optional     |
 | `data/curated.yaml`  | You               | Corrections to single entries             |
 | `data/state.json`    | `awesome-awesome` | Every known project                       |
 | `README.md`          | `awesome-awesome` | The list                                  |
@@ -21,7 +21,8 @@ A list repository contains files that you write and files that `awesome-awesome`
 | Option         | Content                                                                                                                                          |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `name`         | Name of the list                                                                                                                                 |
-| `repository`   | URL of the list on GitHub                                                                                                                        |
+| `repository`   | URL of the list on any platform                                                                                                                        |
+| `topic`        | Tags to search on many platforms, see [topics](/topics/). It provides defaults for `sources`, `sections`, `rules` and `thresholds` |
 | `sources`      | Where projects come from, see [adapters](/adapters/). When several sources know a project, the first one provides its title, URL and description |
 | `sections`     | The sections in their final order. Each has an `id`, a `title`, an optional Markdown `intro` and optional `subsections`                          |
 | `rules`        | How projects are sorted into sections, see [rules](/rules/)                                                                                      |

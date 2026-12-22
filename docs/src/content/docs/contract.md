@@ -25,7 +25,9 @@ Every answer falls into one of three groups, and only a clear "gone" counts agai
 | `gone`    | HTTP 404 or 410, a domain that doesn't exist, a package that is unpublished, deprecated or yanked, or a repository that is archived, disabled, private or missing |
 | `unknown` | Everything else, such as a timeout, a TLS error, an unreachable host, or HTTP 403, 429 and 5xx                                                                    |
 
-An `unknown` answer never changes the status of an entry. Without `GITHUB_TOKEN`, every answer about a repository is `unknown`, so nothing is removed because of GitHub.
+An `unknown` answer never changes the status of an entry.
+
+Without `GITHUB_TOKEN`, only the public page of a GitHub repository is requested. A missing repository is still noticed, but an archived one isn't.
 
 Rate limits, timeouts and server errors are retried with growing pauses. Unchanged responses come from `.cache/`, which the [workflow](/getting-started/#update-the-list-in-ci) keeps between runs. The cache also remembers how many items each source returned, which is how a [shrinking source](/lifecycle/#degraded-sources) is noticed.
 
