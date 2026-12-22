@@ -10,6 +10,7 @@ An adapter creates a source for `sources` in your config. Four of them are built
 | `id`         | Name for rules and reports, for example `npm:keywords:starlight-plugin` by default |
 | `trusted`    | List projects without the [waiting time](/lifecycle/)                              |
 | `thresholds` | Other [limits](/lifecycle/#thresholds) for this source, or `false` for none        |
+| `priority`   | Sources with a higher number win when several provide a title, URL or description  |
 | `flags`      | Flags for every project, such as `["official"]`                                    |
 
 ## `npmSearch()`
@@ -59,6 +60,8 @@ gitFiles({
 
 `paths` uses the syntax of `.gitignore`. Set `ref` to read another branch or a tag.
 
+If the file is another awesome list, `parseList()` returns the `title`, `url` and `description` of its entries. It also returns the `headings` above each entry and the `parents`, which are the titles of the list items around it.
+
 ## Write your own
 
 A source is an object with an `id` and a `discover()` function that returns items. Each item needs an `id` or a `url`:
@@ -99,6 +102,6 @@ Items can say more about a project:
 | `description` | Any text, which is reduced to plain text with at most 160 characters                       |
 | `links`       | Repository and homepage, used to recognize the project in other sources                    |
 | `section`     | Section in the source, for the `sourceSection` condition of a [rule](/rules/)              |
-| `flags`       | Flags such as `official`                                                                   |
+| `flags`       | Flags such as `official`, or your own                                                                   |
 | `signals`     | Numbers and keywords for thresholds and rules, such as `stars`, `downloads` and `keywords` |
 | `status`      | `{ kind: "ok" }` or `{ kind: "gone", reason }`, if the source knows it                     |

@@ -22,14 +22,18 @@ A list repository contains files that you write and files that `awesome-awesome`
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `name`         | Name of the list                                                                                                                                 |
 | `repository`   | URL of the list on GitHub                                                                                                                        |
-| `sources`      | Where projects come from, see [adapters](/adapters/). When several sources know a project, the first one provides its title, URL and description |
+| `sources`      | Where projects come from, see [adapters](/adapters/). When several sources know a project, the first one with the highest `priority` provides its title, URL and description |
 | `sections`     | The sections in their final order. Each has an `id`, a `title`, an optional Markdown `intro` and optional `subsections`                          |
 | `rules`        | How projects are sorted into sections, see [rules](/rules/)                                                                                      |
 | `thresholds`   | Limits for `stars`, `downloads` and `pushedDays`, see [lifecycle](/lifecycle/#thresholds)                                                        |
 | `sortPrefixes` | Prefixes to ignore when sorting, such as `starlight-`. `@scope/` stands for every npm scope                                                      |
-| `markers`      | An emoji for each flag you want to show                                                                                                          |
+| `directory`    | Folder of the list, when it isn't the root of the repository |
+| `inspection`   | A check of the content of each project, see [lifecycle](/lifecycle/#inspection) |
+| `markers`      | Emojis for each flag you want to show                                                                                                          |
 
-The flags for `markers` are `cli`, `crate`, `npm`, `official`, `pinned` and `template`. A project gets `pinned` from `data/curated.yaml` and `official` from the `flags` option of a source. The others are detected.
+The flags for `markers` are `cli`, `crate`, `npm`, `official`, `pinned` and `template`. A project gets `pinned` from `data/curated.yaml` and `official` from the `flags` option of a source. The others are detected. You can also use your own flags, which come from the `flags` of a source or an [inspection](/lifecycle/#inspection).
+
+With `directory: "list"`, all of these files are in `list/`, except for `README.md` and `CONTRIBUTING.md`, which are written to the root of the repository. Run the commands in the folder or pass it as `--cwd`.
 
 ## `data/curated.yaml`
 
@@ -78,6 +82,8 @@ The state holds one object per project, sorted by id:
   "since": { "candidate": "2026-06-01", "listed": "2026-06-08" }
 }
 ```
+
+`pending` appears while a flag of an [inspection](/lifecycle/#inspection) waits for its second run.
 
 A repository is identified by its number on GitHub, so it keeps its history when it is renamed:
 
