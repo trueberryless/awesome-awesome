@@ -45,6 +45,14 @@ jobs:
       - name: Build
         run: pnpm --filter awesome-awesome build
 
+      # Entries need two runs at least 6 days apart, so the first update would create an empty list.
+      - name: Start List
+        if: hashFiles('list/data/state.json') == ''
+        working-directory: list
+        run: node node_modules/awesome-awesome/dist/cli.mjs update --now="$(date -u -d '7 days ago' +%F)"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       # Exit code 2 stands for an unsafe run.
       - name: Update
         id: update
