@@ -3,6 +3,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
@@ -95,6 +96,28 @@ test("a list in a folder writes to the root of its repository", async () => {
   );
   expect(existsSync(join(folder, "README.md"))).toBe(false);
   expect(await runCheck(environment, { isOffline: true })).toBe(0);
+});
+
+describe("snapshots", () => {
+  test("replay an update without any client", async () => {
+    const directory = join(list.root, "snapshot");
+    const { log, now, root } = list.environment;
+    await runUpdate({
+      ...list.environment,
+      snapshot: { directory, isRecording: true },
+    });
+    const state = read("data/state.json");
+    rmSync(join(list.root, "data/state.json"));
+
+    await runUpdate({
+      log,
+      now,
+      root,
+      snapshot: { directory, isRecording: false },
+    });
+
+    expect(read("data/state.json")).toBe(state);
+  });
 });
 
 describe("runCheck", () => {

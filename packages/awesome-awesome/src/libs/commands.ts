@@ -26,6 +26,7 @@ import {
   serializeReport,
 } from "./report.ts";
 import { CACHE_DIRECTORY, parseRun, RUN_FILE, serializeRun } from "./run.ts";
+import { openSnapshot } from "./snapshot.ts";
 import {
   parseState,
   serializeState,
@@ -48,7 +49,7 @@ const EXIT_UNSAFE = 2;
 
 export async function runUpdate(environment: Environment): Promise<number> {
   const { log, now, root } = environment;
-  const { list, ...clients } = await prepare(environment);
+  const { list, save, ...clients } = await prepare(environment);
 
   const { report, run, state } = await updateState({
     ...list,
@@ -56,6 +57,7 @@ export async function runUpdate(environment: Environment): Promise<number> {
     now,
     previousRun: parseRun(await readOptional(join(root, RUN_FILE))),
   });
+  await save();
 
   const markdown = renderReport(report);
   await writeList(root, list, state);
@@ -72,7 +74,7 @@ export async function runImport(
   readme: string
 ): Promise<number> {
   const { log, now, root } = environment;
-  const { http, list, lookups } = await prepare(environment);
+  const { http, list, lookups, save } = await prepare(environment);
 
   const { imported, state } = await importList({
     ...list,
@@ -80,6 +82,7 @@ export async function runImport(
     markdown: await loadMarkdown(readme, root, http),
     now,
   });
+  await save();
   await writeText(join(root, STATE_FILE), serializeState(state));
 
   const homeless = imported.filter(({ section }) => section === null);
@@ -159,7 +162,7 @@ export async function runCompare(
   references: string[]
 ): Promise<number> {
   const { log, now, root } = environment;
-  const { context, http, list, lookups } = await prepare(environment);
+  const { context, http, list, lookups, save } = await prepare(environment);
 
   const lists = await Promise.all(
     references.map(async (name) => ({
@@ -174,6 +177,7 @@ export async function runCompare(
     lookups,
     now,
   });
+  await save();
 
   const markdown = renderComparison(comparisons);
   await writeText(join(root, COMPARE_MARKDOWN_FILE), markdown);
@@ -186,9 +190,28 @@ export async function runCompare(
   return EXIT_OK;
 }
 
-async function prepare(environment: Environment) {
+async function prepare({ snapshot, ...environment }: Environment) {
   const list = await loadList(environment.root);
-  return { ...createClients(environment), list };
+  if (!snapshot) {
+    return { ...createClients(environment), list, save: async () => {} };
+  }
+
+  const { clients, save, wrapInspection } = await openSnapshot(
+    snapshot.directory,
+    snapshot.isRecording ? createClients(environment) : undefined
+  );
+  const { inspection } = list.config;
+  return {
+    ...clients,
+    list: {
+      ...list,
+      config: {
+        ...list.config,
+        ...(inspection && { inspection: wrapInspection(inspection) }),
+      },
+    },
+    save,
+  };
 }
 
 function createClients({ clients, root, token }: Environment): Clients {
@@ -298,6 +321,8 @@ export interface Environment {
   log: (text: string) => void;
   now: Date;
   root: string;
+  /** Answers from recorded files instead of the network. */
+  snapshot?: { directory: string; isRecording: boolean } | undefined;
   token?: string | undefined;
 }
 
