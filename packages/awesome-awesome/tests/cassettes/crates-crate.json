@@ -1,0 +1,278 @@
+{
+  "interactions": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://crates.io/api/v1/crates/adenosine"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "crate": {
+            "id": "adenosine",
+            "name": "adenosine",
+            "updated_at": "2023-08-21T03:07:34.060061Z",
+            "versions": [876637, 741449, 661903],
+            "keywords": ["atproto"],
+            "categories": [],
+            "badges": [],
+            "created_at": "2022-11-12T01:38:11.648604Z",
+            "downloads": 6237,
+            "recent_downloads": 90,
+            "default_version": "0.4.0",
+            "num_versions": 3,
+            "yanked": false,
+            "max_version": "0.4.0",
+            "newest_version": "0.4.0",
+            "max_stable_version": "0.4.0",
+            "description": "Common libraries for AT protocol and bsky.app",
+            "homepage": null,
+            "documentation": null,
+            "repository": "https://gitlab.com/bnewbold/adenosine",
+            "links": {
+              "version_downloads": "/api/v1/crates/adenosine/downloads",
+              "versions": null,
+              "owners": "/api/v1/crates/adenosine/owners",
+              "owner_team": "/api/v1/crates/adenosine/owner_team",
+              "owner_user": "/api/v1/crates/adenosine/owner_user",
+              "reverse_dependencies": "/api/v1/crates/adenosine/reverse_dependencies"
+            },
+            "exact_match": false,
+            "trustpub_only": false
+          },
+          "versions": [
+            {
+              "id": 876637,
+              "crate": "adenosine",
+              "num": "0.4.0",
+              "dl_path": "/api/v1/crates/adenosine/0.4.0/download",
+              "readme_path": "/api/v1/crates/adenosine/0.4.0/readme",
+              "updated_at": "2023-08-21T03:07:34.060061Z",
+              "created_at": "2023-08-21T03:07:34.060061Z",
+              "downloads": 3254,
+              "features": {},
+              "yanked": false,
+              "yank_message": null,
+              "lib_links": null,
+              "license": "AGPL-3.0-or-later",
+              "links": {
+                "dependencies": "/api/v1/crates/adenosine/0.4.0/dependencies",
+                "version_downloads": "/api/v1/crates/adenosine/0.4.0/downloads",
+                "authors": "/api/v1/crates/adenosine/0.4.0/authors"
+              },
+              "crate_size": 35069,
+              "published_by": {
+                "id": 22180,
+                "login": "bnewbold",
+                "name": null,
+                "avatar": "https://avatars.githubusercontent.com/u/130077?v=4",
+                "url": "https://github.com/bnewbold",
+                "github_username_matches": true,
+                "created_at": "2009-09-22T19:24:16Z"
+              },
+              "audit_actions": [
+                {
+                  "action": "publish",
+                  "user": {
+                    "id": 22180,
+                    "login": "bnewbold",
+                    "name": null,
+                    "avatar": "https://avatars.githubusercontent.com/u/130077?v=4",
+                    "url": "https://github.com/bnewbold",
+                    "github_username_matches": true,
+                    "created_at": "2009-09-22T19:24:16Z"
+                  },
+                  "time": "2023-08-21T03:07:34.060061Z"
+                }
+              ],
+              "checksum": "8fcc06763d96fb291a17f05a0c5d7e211561f5785cb272f158ec9b6a1a9ced11",
+              "rust_version": "1.61",
+              "has_lib": true,
+              "bin_names": [],
+              "edition": "2021",
+              "description": "Common libraries for AT protocol and bsky.app",
+              "homepage": null,
+              "documentation": null,
+              "repository": "https://gitlab.com/bnewbold/adenosine",
+              "trustpub_data": null,
+              "linecounts": {
+                "languages": {
+                  "Rust": {
+                    "code_lines": 2744,
+                    "comment_lines": 131,
+                    "files": 22
+                  }
+                },
+                "total_code_lines": 2744,
+                "total_comment_lines": 131
+              }
+            },
+            {
+              "id": 741449,
+              "crate": "adenosine",
+              "num": "0.3.0",
+              "dl_path": "/api/v1/crates/adenosine/0.3.0/download",
+              "readme_path": "/api/v1/crates/adenosine/0.3.0/readme",
+              "updated_at": "2023-03-05T03:49:51.131584Z",
+              "created_at": "2023-03-05T03:49:51.131584Z",
+              "downloads": 1626,
+              "features": {},
+              "yanked": false,
+              "yank_message": null,
+              "lib_links": null,
+              "license": "AGPL-3.0-or-later",
+              "links": {
+                "dependencies": "/api/v1/crates/adenosine/0.3.0/dependencies",
+                "version_downloads": "/api/v1/crates/adenosine/0.3.0/downloads",
+                "authors": "/api/v1/crates/adenosine/0.3.0/authors"
+              },
+              "crate_size": 45771,
+              "published_by": {
+                "id": 22180,
+                "login": "bnewbold",
+                "name": null,
+                "avatar": "https://avatars.githubusercontent.com/u/130077?v=4",
+                "url": "https://github.com/bnewbold",
+                "github_username_matches": true,
+                "created_at": "2009-09-22T19:24:16Z"
+              },
+              "audit_actions": [
+                {
+                  "action": "publish",
+                  "user": {
+                    "id": 22180,
+                    "login": "bnewbold",
+                    "name": null,
+                    "avatar": "https://avatars.githubusercontent.com/u/130077?v=4",
+                    "url": "https://github.com/bnewbold",
+                    "github_username_matches": true,
+                    "created_at": "2009-09-22T19:24:16Z"
+                  },
+                  "time": "2023-03-05T03:49:51.131584Z"
+                }
+              ],
+              "checksum": "5557321700b722048e2b32272c9b31f3c3c92cb71657ef441f6510ed25df123c",
+              "rust_version": "1.61",
+              "has_lib": true,
+              "bin_names": [],
+              "edition": "2021",
+              "description": "Common libraries for AT protocol and bsky.app",
+              "homepage": null,
+              "documentation": null,
+              "repository": "https://gitlab.com/bnewbold/adenosine",
+              "trustpub_data": null,
+              "linecounts": {
+                "languages": {
+                  "Rust": {
+                    "code_lines": 2693,
+                    "comment_lines": 114,
+                    "files": 22
+                  }
+                },
+                "total_code_lines": 2693,
+                "total_comment_lines": 114
+              }
+            },
+            {
+              "id": 661903,
+              "crate": "adenosine",
+              "num": "0.0.0-placeholder.0",
+              "dl_path": "/api/v1/crates/adenosine/0.0.0-placeholder.0/download",
+              "readme_path": "/api/v1/crates/adenosine/0.0.0-placeholder.0/readme",
+              "updated_at": "2022-11-12T01:38:11.648604Z",
+              "created_at": "2022-11-12T01:38:11.648604Z",
+              "downloads": 1347,
+              "features": {},
+              "yanked": false,
+              "yank_message": null,
+              "lib_links": null,
+              "license": "AGPL-3.0-or-later",
+              "links": {
+                "dependencies": "/api/v1/crates/adenosine/0.0.0-placeholder.0/dependencies",
+                "version_downloads": "/api/v1/crates/adenosine/0.0.0-placeholder.0/downloads",
+                "authors": "/api/v1/crates/adenosine/0.0.0-placeholder.0/authors"
+              },
+              "crate_size": 1057,
+              "published_by": {
+                "id": 22180,
+                "login": "bnewbold",
+                "name": null,
+                "avatar": "https://avatars.githubusercontent.com/u/130077?v=4",
+                "url": "https://github.com/bnewbold",
+                "github_username_matches": true,
+                "created_at": "2009-09-22T19:24:16Z"
+              },
+              "audit_actions": [
+                {
+                  "action": "publish",
+                  "user": {
+                    "id": 22180,
+                    "login": "bnewbold",
+                    "name": null,
+                    "avatar": "https://avatars.githubusercontent.com/u/130077?v=4",
+                    "url": "https://github.com/bnewbold",
+                    "github_username_matches": true,
+                    "created_at": "2009-09-22T19:24:16Z"
+                  },
+                  "time": "2022-11-12T01:38:11.648604Z"
+                }
+              ],
+              "checksum": "b2e0d8c9fb6cee028d401d25e7ccdd767cae5107a66a80abd1e30a619d90e3f4",
+              "rust_version": "1.61",
+              "has_lib": true,
+              "bin_names": [],
+              "edition": "2021",
+              "description": "You probably want 'adenosine-cli'",
+              "homepage": null,
+              "documentation": null,
+              "repository": "https://gitlab.com/bnewbold/adenosine",
+              "trustpub_data": null,
+              "linecounts": {
+                "languages": {
+                  "Rust": {
+                    "code_lines": 0,
+                    "comment_lines": 0,
+                    "files": 1
+                  }
+                },
+                "total_code_lines": 0,
+                "total_comment_lines": 0
+              }
+            }
+          ],
+          "keywords": [
+            {
+              "id": "atproto",
+              "keyword": "atproto",
+              "created_at": "2022-11-11T23:37:15.417331Z",
+              "crates_cnt": 128
+            }
+          ],
+          "categories": []
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://crates.io/api/v1/crates/awesome-awesome-missing"
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "errors": [
+            {
+              "detail": "crate `awesome-awesome-missing` does not exist"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
