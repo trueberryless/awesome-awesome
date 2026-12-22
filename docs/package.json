@@ -1,0 +1,37 @@
+{
+  "name": "awesome-awesome-docs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Documentation for awesome-awesome.",
+  "homepage": "https://github.com/trueberryless/awesome-awesome",
+  "bugs": {
+    "url": "https://github.com/trueberryless/awesome-awesome/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/trueberryless/awesome-awesome.git",
+    "directory": "docs"
+  },
+  "license": "MIT",
+  "author": "trueberryless <trueberryless@gmail.com> (https://felixs.dev)",
+  "type": "module",
+  "scripts": {
+    "astro": "astro",
+    "build": "astro build",
+    "check": "astro check",
+    "dev": "astro dev",
+    "preview": "astro preview"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.43.3",
+    "astro": "^7.5.2",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "typescript": "^6.0.3"
+  }
+}

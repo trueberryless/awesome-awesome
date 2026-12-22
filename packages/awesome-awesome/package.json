@@ -1,0 +1,73 @@
+{
+  "name": "awesome-awesome",
+  "version": "0.0.0",
+  "description": "Deterministic engine for self-updating awesome lists.",
+  "keywords": [
+    "awesome",
+    "awesome-list",
+    "cli",
+    "deterministic",
+    "generator",
+    "markdown"
+  ],
+  "homepage": "https://github.com/trueberryless/awesome-awesome",
+  "bugs": {
+    "url": "https://github.com/trueberryless/awesome-awesome/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/trueberryless/awesome-awesome.git",
+    "directory": "packages/awesome-awesome"
+  },
+  "license": "MIT",
+  "author": "trueberryless <trueberryless@gmail.com> (https://felixs.dev)",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "awesome": "./dist/cli.mjs"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "check": "tsc --noEmit",
+    "prepack": "tsdown",
+    "test": "vitest"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "dependencies": {
+    "awesome-lint": "^2.3.0",
+    "github-slugger": "^2.0.0",
+    "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
+    "remark-stringify": "^11.0.0",
+    "semver": "^7.8.6",
+    "unified": "^11.0.5",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/mdast": "^4.0.4",
+    "@types/node": "^24.19.5",
+    "@types/semver": "^7.8.0",
+    "@types/unist": "^3.0.3",
+    "@vitest/coverage-v8": "^5.1.2",
+    "tsdown": "^0.23.10",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

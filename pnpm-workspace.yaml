@@ -1,0 +1,7 @@
+packages:
+  - docs/
+  - packages/*
+allowBuilds:
+  esbuild: false
+  sharp: true
+minimumReleaseAge: 4320
