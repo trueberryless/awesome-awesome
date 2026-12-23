@@ -15,10 +15,10 @@
   "author": "trueberryless <trueberryless@gmail.com> (https://felixs.dev)",
   "type": "module",
   "scripts": {
-    "build": "pnpm --filter awesome-awesome build && pnpm --filter awesome-awesome-docs build",
     "awesome": "pnpm --filter awesome-awesome build && pnpm --filter awesome-awesome-list awesome",
     "bench": "pnpm --filter awesome-awesome build && pnpm --filter awesome-awesome-list bench",
     "bench:record": "pnpm --filter awesome-awesome build && pnpm --filter awesome-awesome-list bench:record",
+    "build": "pnpm --filter awesome-awesome build && pnpm --filter awesome-awesome-docs build",
     "check": "pnpm --filter awesome-awesome check && pnpm --filter awesome-awesome build && pnpm --filter awesome-awesome-list check && pnpm --filter awesome-awesome-docs check",
     "dev": "pnpm --filter awesome-awesome-docs dev",
     "format": "prettier . --write --cache --ignore-unknown",
@@ -27,14 +27,15 @@
     "version": "pnpm changeset version && pnpm i --no-frozen-lockfile"
   },
   "devDependencies": {
-    "@changesets/changelog-github": "^1.0.1",
-    "@changesets/cli": "^3.0.3",
+    "@changesets/changelog-github": "^2.0.1",
+    "@changesets/cli": "^3.2.0",
+    "@trivago/prettier-plugin-sort-imports": "7.0.0",
     "astro": "^7.3.5",
-    "prettier": "3.9.9",
-    "prettier-plugin-astro": "1.1.0",
+    "prettier": "3.10.3",
+    "prettier-plugin-astro": "1.1.2",
     "typescript": "^6.0.3"
   },
-  "packageManager": "pnpm@11.28.0",
+  "packageManager": "pnpm@12.6.0",
   "engines": {
     "node": ">=24"
   }
