@@ -1,27 +1,26 @@
 import { classify } from "./classify.ts";
 import {
+  type AwesomeConfig,
   CURATED_SOURCE,
   getSectionPaths,
-  type AwesomeConfig,
 } from "./config.ts";
 import type { Curated, Override } from "./curated.ts";
 import { applyOverride, mergeSignals } from "./entity.ts";
 import {
-  gatherEntities,
   type Draft,
   type FactLookup,
   type Facts,
+  gatherEntities,
 } from "./facts.ts";
 import type { DiscoveredItem, Group } from "./identity.ts";
 import { inspectAll } from "./inspect.ts";
-import { qualify, settleFlags, transition, type Verdict } from "./lifecycle.ts";
-import { findDoubt } from "./topic.ts";
+import { type Verdict, qualify, settleFlags, transition } from "./lifecycle.ts";
 import { getTemplateLinks } from "./render.ts";
-import { sortEntries, type Report } from "./report.ts";
+import { type Report, sortEntries } from "./report.ts";
 import type { Run, RunEntity } from "./run.ts";
-
 import { uniqueSorted } from "./sort.ts";
-import { isRendered, type StateEntity } from "./state.ts";
+import { type StateEntity, isRendered } from "./state.ts";
+import { findDoubt } from "./topic.ts";
 import {
   type Flag,
   type InspectionResult,

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { Source, Status } from "../libs/types.ts";
-import { createSearch, requestPage, type SearchOptions } from "./pages.ts";
+import { type SearchOptions, createSearch, requestPage } from "./pages.ts";
 
 const PAGE_SIZE = 100;
 const OK: Status = { kind: "ok" };

@@ -22,9 +22,6 @@
     "dev": "astro dev",
     "preview": "astro preview"
   },
-  "engines": {
-    "node": ">=24"
-  },
   "dependencies": {
     "@astrojs/starlight": "^0.43.3",
     "astro": "^7.5.2",
@@ -33,5 +30,9 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "typescript": "^6.0.3"
+  },
+  "packageManager": "pnpm@12.6.0",
+  "engines": {
+    "node": ">=24"
   }
 }

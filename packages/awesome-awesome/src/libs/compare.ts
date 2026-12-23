@@ -1,13 +1,13 @@
 import { classify } from "./classify.ts";
 import type { AwesomeConfig } from "./config.ts";
 import type { Curated } from "./curated.ts";
-import { gatherEntities, type Draft, type FactLookup } from "./facts.ts";
+import { type Draft, type FactLookup, gatherEntities } from "./facts.ts";
 import type { DiscoveredItem } from "./identity.ts";
 import { inspectAll } from "./inspect.ts";
 import { qualify } from "./lifecycle.ts";
 import { parseList } from "./list.ts";
 import { compareCodePoints } from "./sort.ts";
-import { isRendered, type StateEntity } from "./state.ts";
+import { type StateEntity, isRendered } from "./state.ts";
 import type { InspectionContext, InspectionResult, Lookups } from "./types.ts";
 import { parseGitHubKey } from "./url.ts";
 

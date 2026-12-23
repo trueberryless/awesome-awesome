@@ -3,13 +3,13 @@ import process from "node:process";
 import { parseArgs } from "node:util";
 
 import {
+  type Environment,
   runCheck,
   runCompare,
   runImport,
   runRender,
   runUpdate,
   runWhy,
-  type Environment,
 } from "./libs/commands.ts";
 import { AwesomeError } from "./libs/error.ts";
 

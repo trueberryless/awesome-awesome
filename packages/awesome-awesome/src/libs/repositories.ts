@@ -1,9 +1,9 @@
 import {
+  type DiscoveredItem,
+  type Resolver,
   createResolver,
   getRepositoryId,
   getRepositoryName,
-  type DiscoveredItem,
-  type Resolver,
 } from "./identity.ts";
 import { uniqueSorted } from "./sort.ts";
 import type { StateEntity } from "./state.ts";

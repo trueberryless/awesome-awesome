@@ -1,10 +1,10 @@
 import type { Curated, Override } from "./curated.ts";
 import {
-  getRepositoryId,
-  getRepositoryPath,
   type DiscoveredItem,
   type Group,
   type Resolver,
+  getRepositoryId,
+  getRepositoryPath,
 } from "./identity.ts";
 import { compareCodePoints, uniqueSorted } from "./sort.ts";
 import { cleanDescription, cleanInline } from "./text.ts";

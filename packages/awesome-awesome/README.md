@@ -34,6 +34,6 @@ The [getting started guide](https://github.com/trueberryless/awesome-awesome/blo
 
 ## License
 
-Licensed under the MIT License, Copyright © trueberryless.
+Licensed under the MIT license, Copyright © trueberryless.
 
 See [LICENSE](https://github.com/trueberryless/awesome-awesome/blob/main/LICENSE) for more information.

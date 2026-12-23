@@ -1,7 +1,7 @@
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import process from "node:process";
 
-import { BASELINES, CASSETTES, createReplay, SNAPSHOT_FILE } from "./replay.ts";
+import { BASELINES, CASSETTES, SNAPSHOT_FILE, createReplay } from "./replay.ts";
 
 if (process.env["RECORD"] !== "1" || !process.env["GITHUB_TOKEN"]) {
   process.stderr.write(

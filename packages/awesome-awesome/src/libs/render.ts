@@ -1,18 +1,18 @@
 import GithubSlugger from "github-slugger";
 
-import { getSectionPaths, type AwesomeConfig } from "./config.ts";
+import { type AwesomeConfig, getSectionPaths } from "./config.ts";
 import { throwAwesomeError } from "./error.ts";
 import { CANDIDATE_DAYS, MISSING_DAYS } from "./lifecycle.ts";
 import {
+  type ListEntry,
   getHeadings,
   getLinks,
   getText,
   parseMarkdown,
   stringifyList,
-  type ListEntry,
 } from "./markdown.ts";
 import { compareCodePoints, getSortKey, uniqueSorted } from "./sort.ts";
-import { isRendered, type StateEntity } from "./state.ts";
+import { type StateEntity, isRendered } from "./state.ts";
 import type { Thresholds } from "./types.ts";
 import { toKey } from "./url.ts";
 

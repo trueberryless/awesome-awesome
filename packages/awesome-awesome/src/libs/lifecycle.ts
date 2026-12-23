@@ -1,9 +1,9 @@
 import { uniqueSorted } from "./sort.ts";
 import {
-  isRendered,
   type EntityStatus,
   type PendingFlags,
   type Since,
+  isRendered,
 } from "./state.ts";
 import type { Signals, Status, Threshold, Thresholds } from "./types.ts";
 

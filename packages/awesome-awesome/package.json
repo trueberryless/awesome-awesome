@@ -16,13 +16,13 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/trueberryless/awesome-awesome.git",
+    "url": "https://github.com/trueberryless/awesome-awesome.git",
     "directory": "packages/awesome-awesome"
   },
   "license": "MIT",
   "author": "trueberryless <trueberryless@gmail.com> (https://felixs.dev)",
-  "type": "module",
   "sideEffects": false,
+  "type": "module",
   "exports": {
     ".": {
       "types": "./dist/index.d.mts",
@@ -41,13 +41,6 @@
     "check": "tsc --noEmit",
     "prepack": "tsdown",
     "test": "vitest"
-  },
-  "engines": {
-    "node": ">=24"
-  },
-  "publishConfig": {
-    "access": "public",
-    "provenance": true
   },
   "dependencies": {
     "awesome-lint": "^2.3.0",
@@ -69,5 +62,12 @@
     "tsdown": "^0.23.10",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

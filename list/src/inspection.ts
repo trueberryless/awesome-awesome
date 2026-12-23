@@ -1,15 +1,15 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import {
-  lintReadme,
   type HttpClient,
   type HttpResult,
   type Inspection,
   type InspectionResult,
   type Repository,
+  lintReadme,
 } from "awesome-awesome";
 import type { Nodes } from "mdast";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";

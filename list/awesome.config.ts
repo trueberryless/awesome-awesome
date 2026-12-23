@@ -1,7 +1,7 @@
 import { defineConfig } from "awesome-awesome";
 
 import { inspection } from "./src/inspection.ts";
-import { MORE, SECTION_TITLES, toSectionId, TOPICS } from "./src/sections.ts";
+import { MORE, SECTION_TITLES, TOPICS, toSectionId } from "./src/sections.ts";
 import { topicSearch } from "./src/sources/topic-search.ts";
 
 export default defineConfig({
