@@ -7,6 +7,7 @@ const COPULA_RE = /^(?:is|are)\s+(?:an?\s+)?/i;
 const EMOJI_SHORTCODE_RE =
   /(?<![\p{L}\p{N}:]):(?:\+1|-1|[a-z0-9_]*[a-z][a-z0-9_+-]*):(?![\p{L}\p{N}:])/giu;
 const HTML_COMMENT_RE = /<!--.*?-->/gs;
+// oxlint-disable-next-line no-control-regex
 const INVISIBLE_RE = /[\u0000-\u0008\u000e-\u001f\u007f\u200b\u2060\ufeff]/g;
 const LEADING_SEPARATOR_RE = /^[\s\-–—:,.|!?]+/;
 const LOWERCASE_WORD_RE = /^\p{Ll}[\p{Ll}\p{N}]*(?![\p{L}\p{N}_])/u;

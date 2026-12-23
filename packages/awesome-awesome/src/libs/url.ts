@@ -42,9 +42,10 @@ export function normalizeUrl(input: string): string | undefined {
   const url = parseUrl(input);
   if (!url) return undefined;
 
-  for (const name of [...url.searchParams.keys()]) {
-    if (TRACKING_PARAM_RE.test(name)) url.searchParams.delete(name);
-  }
+  const trackingParams = [...url.searchParams.keys()].filter((name) =>
+    TRACKING_PARAM_RE.test(name)
+  );
+  for (const name of trackingParams) url.searchParams.delete(name);
   url.searchParams.sort();
 
   const host = url.host.replace(/^www\./, "");

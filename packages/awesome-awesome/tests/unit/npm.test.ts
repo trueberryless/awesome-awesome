@@ -20,7 +20,7 @@ describe("npmSearch", () => {
     const { degraded, items } = await source.discover(createContext({ http }));
 
     const { interactions } = readCassette<HttpCassette>("npm-search");
-    const { total } = interactions[0]?.response.body as { total: number };
+    const { total } = interactions[0]!.response.body as { total: number };
     expect(interactions.length).toBe(Math.ceil(total / 10));
     expect(degraded).toBeUndefined();
     expect(items).toHaveLength(total);
