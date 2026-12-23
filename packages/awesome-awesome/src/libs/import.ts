@@ -1,7 +1,7 @@
 import { classify } from "./classify.ts";
 import type { AwesomeConfig } from "./config.ts";
 import { describeGroup, mergeSignals } from "./entity.ts";
-import { resolveGroups, type DiscoveredItem } from "./identity.ts";
+import { type DiscoveredItem, resolveGroups } from "./identity.ts";
 import { toDate } from "./lifecycle.ts";
 import { matchSection, parseList } from "./list.ts";
 import { getTemplateLinks } from "./render.ts";

@@ -4,12 +4,12 @@ import { dirname, join, relative, resolve } from "node:path";
 
 import { checkState } from "./check.ts";
 import {
-  compareLists,
-  renderComparison,
   COMPARE_JSON_FILE,
   COMPARE_MARKDOWN_FILE,
+  compareLists,
+  renderComparison,
 } from "./compare.ts";
-import { getSectionPaths, loadConfig, type AwesomeConfig } from "./config.ts";
+import { type AwesomeConfig, getSectionPaths, loadConfig } from "./config.ts";
 import { CURATED_FILE, parseCurated } from "./curated.ts";
 import { throwAwesomeError } from "./error.ts";
 import { createGitClient } from "./git.ts";
@@ -19,24 +19,24 @@ import { importList } from "./import.ts";
 import { lintReadme } from "./lint.ts";
 import { createLookups } from "./lookups.ts";
 import {
+  TEMPLATE_FILE,
   createTemplate,
   renderContributing,
   renderReadme,
-  TEMPLATE_FILE,
 } from "./render.ts";
 import {
-  renderReport,
   REPORT_JSON_FILE,
   REPORT_MARKDOWN_FILE,
+  renderReport,
   serializeReport,
 } from "./report.ts";
-import { CACHE_DIRECTORY, parseRun, RUN_FILE, serializeRun } from "./run.ts";
+import { CACHE_DIRECTORY, RUN_FILE, parseRun, serializeRun } from "./run.ts";
 import { openSnapshot } from "./snapshot.ts";
 import {
-  parseState,
-  serializeState,
   STATE_FILE,
   type StateEntity,
+  parseState,
+  serializeState,
 } from "./state.ts";
 import type { HttpClient, Lookups, SourceContext } from "./types.ts";
 import { updateState } from "./update.ts";

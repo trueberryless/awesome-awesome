@@ -3,11 +3,11 @@ import { z } from "zod";
 import { requestJson } from "../libs/json.ts";
 import type { Source, Status } from "../libs/types.ts";
 import {
+  type SearchOptions,
   createSearch,
   getNextLink,
   requestPage,
   toLinks,
-  type SearchOptions,
 } from "./pages.ts";
 import type { TagSearchOptions, TextSearchOptions } from "./registries.ts";
 

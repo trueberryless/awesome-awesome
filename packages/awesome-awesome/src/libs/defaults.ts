@@ -1,8 +1,8 @@
 import {
-  getPlatformSourceId,
   PLATFORMS,
-  topicSources,
   type Platform,
+  getPlatformSourceId,
+  topicSources,
 } from "../adapters/topic.ts";
 import type { AwesomeUserConfig } from "./config.ts";
 import type { Thresholds } from "./types.ts";

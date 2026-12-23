@@ -1,5 +1,7 @@
 import type { Curated, Override } from "./curated.ts";
 import {
+  type Curation,
+  type Profile,
   createCuration,
   describeGroup,
   getPackageNames,
@@ -8,18 +10,16 @@ import {
   mergeStatuses,
   needsLiveCheck,
   toStatus,
-  type Curation,
-  type Profile,
 } from "./entity.ts";
 import {
-  getRepositoryId,
-  getRepositoryPath,
-  resolveGroups,
   type DiscoveredItem,
   type Group,
   type Resolver,
+  getRepositoryId,
+  getRepositoryPath,
+  resolveGroups,
 } from "./identity.ts";
-import { resolveRepositories, type RepositoryIndex } from "./repositories.ts";
+import { type RepositoryIndex, resolveRepositories } from "./repositories.ts";
 import { uniqueSorted } from "./sort.ts";
 import type { StateEntity } from "./state.ts";
 import type { Lookup, Lookups, Package, Signals, Status } from "./types.ts";

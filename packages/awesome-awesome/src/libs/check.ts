@@ -1,6 +1,6 @@
 import type { AwesomeConfig } from "./config.ts";
 import { getSectionPaths } from "./config.ts";
-import { isRendered, serializeState, type StateEntity } from "./state.ts";
+import { type StateEntity, isRendered, serializeState } from "./state.ts";
 import { toKey } from "./url.ts";
 
 /** Finds violations a schema can't express. */

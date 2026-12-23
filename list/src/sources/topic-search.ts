@@ -1,4 +1,4 @@
-import { githubSearch, type Source } from "awesome-awesome";
+import { type Source, githubSearch } from "awesome-awesome";
 
 /** Finds repositories with a topic. Below 700 stars, nothing can enter or stay in the list. */
 export function topicSearch(topic: string): Source {

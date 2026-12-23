@@ -1,7 +1,7 @@
+import config from "awesome-lint/config.js";
+import awesomeLint from "awesome-lint/index.js";
 import { relative } from "node:path";
 import process from "node:process";
-import awesomeLint from "awesome-lint/index.js";
-import config from "awesome-lint/config.js";
 
 // Asks the GitHub API about the repository of the list.
 const ONLINE_RULE = "remark-lint:awesome-github";

@@ -4,18 +4,18 @@ import process from "node:process";
 import { parseArgs } from "node:util";
 
 import {
+  type Benchmark,
+  type Comparison,
   measureBenchmark,
   parseBenchmark,
   serializeBenchmark,
-  type Benchmark,
-  type Comparison,
 } from "./measure.ts";
 import { renderPage, renderSummary } from "./render.ts";
 import {
   BASELINES,
-  createReplay,
   LIST_DIRECTORY,
   SNAPSHOT_FILE,
+  createReplay,
 } from "./replay.ts";
 
 const BENCHMARK_FILE = join(LIST_DIRECTORY, "benchmark.json");

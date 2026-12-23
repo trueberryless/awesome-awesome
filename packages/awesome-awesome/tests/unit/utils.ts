@@ -1,4 +1,4 @@
-import { parseConfig, type AwesomeUserConfig } from "../../src/libs/config.ts";
+import { type AwesomeUserConfig, parseConfig } from "../../src/libs/config.ts";
 import { getReferenceKey } from "../../src/libs/github.ts";
 import type {
   GitClient,

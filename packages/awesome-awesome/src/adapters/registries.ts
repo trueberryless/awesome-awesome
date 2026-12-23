@@ -3,10 +3,10 @@ import { z } from "zod";
 import { requestJson } from "../libs/json.ts";
 import type { Source, Status } from "../libs/types.ts";
 import {
+  type SearchOptions,
   createSearch,
   requestPage,
   toLinks,
-  type SearchOptions,
 } from "./pages.ts";
 
 const NUGET_PAGE_SIZE = 100;

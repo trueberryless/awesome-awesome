@@ -5,11 +5,11 @@ import { join } from "node:path";
 import type { Environment } from "../../src/libs/commands.ts";
 import type { HttpClient } from "../../src/libs/types.ts";
 import {
+  NOW,
   createContext,
   createFakeLookups,
   createPackage,
   createRepository,
-  NOW,
 } from "./utils.ts";
 
 const CONFIG_URL = new URL(
