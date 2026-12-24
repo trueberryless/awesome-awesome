@@ -17,7 +17,7 @@ describe("cratesSearch", () => {
     }).discover(createContext({ http }));
 
     const { interactions } = readCassette<HttpCassette>("crates-search");
-    const { meta } = interactions[0]?.response.body as {
+    const { meta } = interactions[0]!.response.body as {
       meta: { total: number };
     };
     expect(interactions.length).toBeGreaterThan(1);
