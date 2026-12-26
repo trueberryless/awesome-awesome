@@ -5,7 +5,7 @@ import {
   getSectionPaths,
 } from "./config.ts";
 import type { Curated, Override } from "./curated.ts";
-import { applyOverride, mergeSignals } from "./entity.ts";
+import { applyOverride, getDecidingItems, mergeSignals } from "./entity.ts";
 import {
   type Draft,
   type FactLookup,
@@ -191,16 +191,17 @@ function decide(
     isPinned ||
     sources.includes(CURATED_SOURCE) ||
     config.sources.some(({ id, trusted }) => trusted && sources.includes(id));
+  const deciding = getDecidingItems(group);
   const doubt =
     config.topic &&
     findDoubt(config.topic, {
       description: [
         draft.profile.description,
         group.repository?.description,
-        ...group.items.map(({ description }) => description),
+        ...deciding.map(({ description }) => description),
       ].join("\n"),
       isListed: wasRendered,
-      signals,
+      signals: mergeSignals({ ...group, items: deciding }, []),
       title: draft.profile.title,
     });
   const exclusion = isTrusted

@@ -252,6 +252,90 @@ describe("identity", () => {
   });
 });
 
+describe("a package that links to a repository of someone else", () => {
+  const alpha = { title: "alpha", url: ALPHA_URL };
+  const stranger = {
+    description: "Buy my metal band merch.",
+    id: "npm:stranger",
+    links: [ALPHA_URL],
+    signals: { downloads: 1, keywords: ["metal band"], names: ["stranger"] },
+    title: "stranger",
+  };
+  const repositories = [
+    createRepository(1, "o/alpha", {
+      description: "The original.",
+      topics: ["mastodon"],
+    }),
+  ];
+
+  test("doesn't change the entry", async () => {
+    const { state } = await run({
+      sources: [source("npm", [stranger]), source("docs", [alpha])],
+      world: { packages: { stranger: createPackage() }, repositories },
+    });
+
+    expect(state).toMatchObject([
+      { description: "The original.", title: "alpha", url: ALPHA_URL },
+    ]);
+  });
+
+  test.each<
+    [string, Partial<AwesomeUserConfig>, NonNullable<World["packages"]>]
+  >([
+    [
+      "is deprecated",
+      {},
+      {
+        stranger: createPackage({
+          status: { kind: "gone", reason: "deprecated on npm" },
+        }),
+      },
+    ],
+    [
+      "has few downloads",
+      { thresholds: { downloads: { enter: 100, exit: 50 } } },
+      { stranger: createPackage() },
+    ],
+    [
+      "mentions an excluded word",
+      { topic: { exclude: ["metal band"], tags: ["mastodon"] } },
+      { stranger: createPackage() },
+    ],
+  ])("doesn't remove the entry when it %s", async (_, config, packages) => {
+    const { state } = await run({
+      config,
+      sources: [
+        source("npm", [stranger], { trusted: false }),
+        {
+          ...source("docs", [alpha]),
+          trusted: false,
+        },
+      ],
+      state: [entity({ id: "gh:1", title: "alpha", url: ALPHA_URL })],
+      world: { packages, repositories },
+    });
+
+    expect(state).toMatchObject([{ id: "gh:1", status: "listed" }]);
+  });
+
+  test("still decides when nothing else returns the repository", async () => {
+    const { state } = await run({
+      sources: [source("npm", [stranger])],
+      state: [entity({ id: "gh:1", title: "alpha", url: ALPHA_URL })],
+      world: {
+        packages: {
+          stranger: createPackage({
+            status: { kind: "gone", reason: "deprecated on npm" },
+          }),
+        },
+        repositories,
+      },
+    });
+
+    expect(state[0]?.status).toBe("missing");
+  });
+});
+
 describe("lifecycle", () => {
   const alpha = { title: "Alpha", url: ALPHA_URL };
   const world = { repositories: [createRepository(1, "o/alpha")] };

@@ -43,11 +43,21 @@ export function describeGroup(group: Group, override: Override): Profile {
   }
 
   const packages = new Set(items.map(getPackageName).filter(Boolean));
-  // One of several packages can't speak for the whole repository.
-  const speakers =
-    packages.size > 1 && repository
-      ? items.filter((item) => !getPackageName(item))
-      : items;
+  // One of several packages can't speak for the whole repository, and neither can one that only links to it.
+  const isRepositorySpeaking =
+    items.some(isRepositoryItem) || (packages.size > 1 && repository);
+  const speakers = isRepositorySpeaking
+    ? items
+        .filter((item) => !getPackageName(item))
+        .map((item) =>
+          isRepositoryItem(item)
+            ? {
+                ...item,
+                description: item.description || repository?.description,
+              }
+            : item
+        )
+    : items;
 
   const title =
     cleanInline(override.title ?? "") ||
@@ -86,10 +96,8 @@ export function applyOverride<T extends Pick<Profile, "description" | "title">>(
   };
 }
 
-export function mergeSignals(
-  { items, repository }: Group,
-  packages: Package[]
-): Signals {
+export function mergeSignals(group: Group, packages: Package[]): Signals {
+  const { items, repository } = group;
   const all = [
     ...items.map(({ signals }) => signals ?? {}),
     ...packages.map(({ bin, peerDependencies, publishedAt }) => ({
@@ -103,7 +111,9 @@ export function mergeSignals(
 
   return {
     bin: all.some(({ bin }) => bin),
-    downloads: getMaximum(all.map(({ downloads }) => downloads)),
+    downloads: getMaximum(
+      getDecidingItems(group).map(({ signals }) => signals?.downloads)
+    ),
     isTemplate: all.some(({ isTemplate }) => isTemplate),
     keywords: uniqueSorted(all.flatMap(({ keywords }) => keywords)),
     languages: uniqueSorted(all.flatMap(({ languages }) => languages)),
@@ -118,6 +128,12 @@ export function mergeSignals(
     stars: getMaximum(all.map(({ stars }) => stars)),
     topics: uniqueSorted(all.flatMap(({ topics }) => topics)),
   };
+}
+
+/** Anyone can publish something that links to a repository, so it doesn't decide about one that a source returns itself. */
+export function getDecidingItems({ items }: Group): DiscoveredItem[] {
+  const own = items.filter(isRepositoryItem);
+  return own.length > 0 ? own : items;
 }
 
 /** Finds the npm packages or crates whose registry entry decides about the group. */
@@ -225,6 +241,10 @@ function getRegistryUrl(id: string) {
 
 function toHttps(url: string) {
   return `https://${normalizeUrl(url) ?? url}`;
+}
+
+function isRepositoryItem({ id = "", url = "" }: DiscoveredItem) {
+  return getRepositoryId(id) !== undefined || parseGitHubUrl(url) !== undefined;
 }
 
 function getPackageName({ id }: DiscoveredItem) {

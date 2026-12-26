@@ -4,6 +4,7 @@ import {
   type Profile,
   createCuration,
   describeGroup,
+  getDecidingItems,
   getPackageNames,
   mergePackageStatuses,
   mergeSignals,
@@ -107,7 +108,7 @@ async function lookUpFacts(
       : isAnonymous && parseGitHubUrl(profile.url) !== undefined;
   const urls = drafts.filter(isChecked).map(({ profile }) => profile.url);
 
-  const [crates, packages, pathStatuses, urlStatuses] = await Promise.all([
+  const [crates, npm, pathStatuses, urlStatuses] = await Promise.all([
     lookups.crates(getNames("crates")),
     lookups.packages(getNames("npm")),
     lookups.paths(paths),
@@ -118,13 +119,18 @@ async function lookUpFacts(
     const { group, profile } = draft;
     const registries = [
       { kind: "crates", results: crates },
-      { kind: "npm", results: packages },
+      { kind: "npm", results: npm },
     ] as const;
     const found = registries.flatMap(({ kind, results }) =>
       getPackageNames(group, kind).map((name) => ({
         id: `${kind}:${name}`,
         lookup: results.get(name),
       }))
+    );
+    const deciding = getDecidingItems(group);
+    const packages = found.filter(
+      (entry) =>
+        entry.id === group.id || deciding.some(({ id }) => id === entry.id)
     );
 
     return {
@@ -139,13 +145,13 @@ async function lookUpFacts(
           ? []
           : getRepositoryStatuses(group, index, pathStatuses)),
         mergePackageStatuses(
-          found.map(
+          packages.map(
             ({ id, lookup }) =>
               getItemStatus(group, id) ?? getPackageStatus(lookup)
           )
         ),
-        ...group.items.flatMap(({ id, status }) =>
-          status && !found.some((entry) => entry.id === id) ? [status] : []
+        ...deciding.flatMap(({ id, status }) =>
+          status && !packages.some((entry) => entry.id === id) ? [status] : []
         ),
         ...(isChecked(draft)
           ? [
