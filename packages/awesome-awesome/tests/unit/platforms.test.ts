@@ -21,11 +21,7 @@ import {
   pubSearch,
   rubyGemsSearch,
 } from "../../src/adapters/registries.ts";
-import type {
-  HttpClient,
-  Source,
-  SourceItem,
-} from "../../src/libs/types.ts";
+import type { HttpClient, Source, SourceItem } from "../../src/libs/types.ts";
 import { createContext, respondWith } from "./utils.ts";
 
 const REPOSITORY = "https://github.com/o/a";
@@ -320,7 +316,9 @@ describe("pages", () => {
       request: async (url) => ({
         headers: url.endsWith("cursor=2")
           ? {}
-          : { link: '<https://huggingface.co/api/models?cursor=2>; rel="next"' },
+          : {
+              link: '<https://huggingface.co/api/models?cursor=2>; rel="next"',
+            },
         kind: "ok",
         status: 200,
         text: JSON.stringify([{ id: `o/${urls.length}`, likes: 1 }]),

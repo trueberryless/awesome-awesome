@@ -61,7 +61,10 @@ describe("topicSources", () => {
         ],
       }),
     };
-    const [source] = topicSources({ platforms: ["docker"], tags: ["mastodon"] });
+    const [source] = topicSources({
+      platforms: ["docker"],
+      tags: ["mastodon"],
+    });
     const result = await source?.discover(
       createContext({ http: { request: async () => response } })
     );

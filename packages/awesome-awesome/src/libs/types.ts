@@ -214,4 +214,6 @@ export type HttpResult =
   | Unknown;
 
 export type RepositoryReference =
-  { id: number } | { nodeId: string } | { name: string; owner: string };
+  | { id: number }
+  | { nodeId: string }
+  | { name: string; owner: string };

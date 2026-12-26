@@ -1,11 +1,7 @@
 import type { HttpClient, Repository } from "awesome-awesome";
 import { describe, expect, test } from "vitest";
 
-import {
-  getLintFlag,
-  inspection,
-  measureList,
-} from "../../src/inspection.ts";
+import { getLintFlag, inspection, measureList } from "../../src/inspection.ts";
 
 const REPOSITORY: Repository = {
   id: 1,

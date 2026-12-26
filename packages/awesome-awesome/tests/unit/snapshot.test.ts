@@ -90,13 +90,17 @@ describe("openSnapshot", () => {
     expect(await clients.lookups.urls(["https://a.dev"])).toEqual(
       new Map([["https://a.dev", unknown]])
     );
-    expect(await wrapInspection(createInspection()).inspect(PROJECT, clients))
-      .toEqual(unknown);
+    expect(
+      await wrapInspection(createInspection()).inspect(PROJECT, clients)
+    ).toEqual(unknown);
     expect(
       await clients.context.github.searchRepositories("topic:a", NOW)
     ).toEqual({ degraded: "not in the snapshot", repositories: [] });
     await expect(
-      clients.context.git.readFiles({ paths: ["/a.md"], repository: REPOSITORY })
+      clients.context.git.readFiles({
+        paths: ["/a.md"],
+        repository: REPOSITORY,
+      })
     ).rejects.toThrow("not in the snapshot");
   });
 
