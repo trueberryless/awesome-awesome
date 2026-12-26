@@ -275,24 +275,28 @@ function decide(
   };
 }
 
-/** An entity is frozen when a source that knows it, or could know it, is degraded. */
+/** An entity is frozen when a source that knows it is degraded, or when nobody recorded yet which sources know it. */
 function getFreshness(
   { group: { priors }, keys }: Draft,
   sources: string[],
   { degraded, previousSources }: JudgeOptions
 ) {
   const previous = keys.flatMap((key) => previousSources.get(key) ?? []);
-  const knownSources = uniqueSorted([
-    ...sources,
-    ...previous.filter((source) => degraded.has(source)),
-  ]);
-  const couldBeKnown =
-    priors.length > 0 && sources.length === 0 && previous.length === 0;
+  // Without a source, the last ones that returned the entity are remembered.
+  const knownSources = uniqueSorted(
+    sources.length === 0
+      ? previous
+      : [...sources, ...previous.filter((source) => degraded.has(source))]
+  );
+  const isOriginUnknown =
+    priors.length > 0 &&
+    sources.length === 0 &&
+    !keys.some((key) => previousSources.has(key));
 
   return {
     isFrozen:
       knownSources.some((source) => degraded.has(source)) ||
-      (couldBeKnown && degraded.size > 0),
+      (isOriginUnknown && degraded.size > 0),
     knownSources,
   };
 }

@@ -465,6 +465,74 @@ describe("degraded sources", () => {
     expect(next).toEqual(state);
   });
 
+  test("don't keep a gone entity that another source used to return", async () => {
+    const degraded = createSource([], { degraded: "HTTP 429", id: "flaky" });
+    let { run: cache, state } = await run({
+      sources: [source("docs", items), degraded],
+    });
+    const statuses: (string | undefined)[] = [];
+
+    for (const days of [7, 14, 21, 28]) {
+      ({ run: cache, state } = await run({
+        days,
+        previousRun: cache,
+        sources: [source("docs", items.slice(1)), degraded],
+        state,
+        world: {
+          urls: { "https://site0.dev": { kind: "gone", reason: "HTTP 404" } },
+        },
+      }));
+      statuses.push(state.find(({ title }) => title === "Site 0")?.status);
+    }
+
+    expect(statuses).toEqual(["missing", "missing", "missing", undefined]);
+  });
+
+  test("freeze an entity that dropped out of the source that returned it", async () => {
+    const first = await run({ sources: [source("docs", items)] });
+    const world: World = {
+      urls: { "https://site0.dev": { kind: "gone", reason: "HTTP 404" } },
+    };
+    const second = await run({
+      days: 7,
+      previousRun: first.run,
+      sources: [source("docs", items.slice(1))],
+      state: first.state,
+      world,
+    });
+    const third = await run({
+      days: 60,
+      previousRun: second.run,
+      sources: [createSource([], { degraded: "HTTP 500", id: "docs" })],
+      state: second.state,
+      world,
+    });
+
+    expect(third.state).toEqual(second.state);
+  });
+
+  test("freeze entities of unknown origin for a single run", async () => {
+    const world: World = {
+      urls: { "https://dead.dev": { kind: "gone", reason: "HTTP 404" } },
+    };
+    const sources = [createSource([], { degraded: "HTTP 500" })];
+    const first = await run({
+      sources,
+      state: [entity({ id: "url:dead.dev", url: "https://dead.dev" })],
+      world,
+    });
+    const second = await run({
+      days: 7,
+      previousRun: first.run,
+      sources,
+      state: first.state,
+      world,
+    });
+
+    expect(first.state[0]?.status).toBe("listed");
+    expect(second.state[0]?.status).toBe("missing");
+  });
+
   test("accept a lower count after one degraded run", async () => {
     const first = await run({ sources: [source("docs", items)] });
     const half = [source("docs", items.slice(0, 5))];

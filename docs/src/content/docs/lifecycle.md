@@ -70,7 +70,7 @@ An entry gets or loses one of these flags when two runs at least 6 days apart ag
 
 ## Degraded sources
 
-A source is degraded when it fails, when its result is incomplete, or when it returns less than 80% of the items of the last run. During that run, the projects it knows keep their status, and nothing new from it is added.
+A source is degraded when it fails, when its result is incomplete, or when it returns less than 80% of the items of the last run. During that run, the projects it knows keep their status, and nothing new from it is added. A project that no source returns anymore belongs to the ones that returned it last, so a problem with any other source doesn't keep it in the list.
 
 A source that shrank for good is only degraded once, because the next run compares with the new count.
 
