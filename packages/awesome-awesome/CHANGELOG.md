@@ -1,5 +1,11 @@
 # awesome-awesome
 
+## 0.1.1
+
+### Patch Changes
+
+- [#5](https://github.com/trueberryless/awesome-awesome/pull/5) [`796c5de`](https://github.com/trueberryless/awesome-awesome/commit/796c5de70db98e69358d712033d473cca986356a) Thanks [@trueberryless](https://github.com/trueberryless)! - Refactors how tracking parameters are removed from URLs.
+
 ## 0.1.0
 
 ### Minor Changes
