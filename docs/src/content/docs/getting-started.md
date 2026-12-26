@@ -88,7 +88,7 @@ New projects appear in the README after they [qualify twice](/lifecycle/), at le
 | `awesome why <id or URL>`       | Explains the status and section of a project, based on the last update                                   |
 | `awesome compare <path or URL>` | Shows what other lists have that yours doesn't, and why                                                  |
 
-Every command accepts `--cwd` with the folder of the list and `--now` with a date that replaces today. `awesome check --offline` skips the one lint rule that needs the GitHub API.
+Every command accepts `--cwd` with the folder of the list and `--now` with a date that replaces today. `awesome check --offline` skips the one lint rule that needs the GitHub API. It asks for a description, a license and the topics `awesome` and `awesome-list` on your repository.
 
 To run a command without the network, record the answers first. `awesome update --snapshot recorded --record` saves them to the folder `recorded`, and `awesome update --snapshot recorded` only uses the saved ones. `awesome import` and `awesome compare` accept the same options. Answers that aren't recorded count as unknown, so they never remove an entry.
 
@@ -129,9 +129,7 @@ jobs:
       - run: npx awesome update
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - run: npx awesome check
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: npx awesome check --offline
       - run: |
           git add README.md CONTRIBUTING.md data/state.json
           git diff --cached --quiet && exit 0
@@ -140,5 +138,7 @@ jobs:
           { echo "chore: update list"; echo; cat .awesome/report.md; } | git commit -F -
           git push
 ```
+
+The first run only commits candidates, and the list fills up a week later.
 
 An unsafe update stops the workflow before the commit. Run `awesome update` locally to review it, and commit the result yourself if it is right.

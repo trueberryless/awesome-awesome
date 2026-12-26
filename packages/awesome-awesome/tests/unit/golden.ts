@@ -12,7 +12,7 @@ import {
   createRepository,
 } from "./utils.ts";
 
-const CONFIG_URL = new URL(
+export const CONFIG_URL = new URL(
   "../fixtures/list/awesome.config.ts",
   import.meta.url
 ).href;

@@ -17,7 +17,7 @@ import {
   runUpdate,
   runWhy,
 } from "../../src/libs/commands.ts";
-import { createList } from "./golden.ts";
+import { CONFIG_URL, createList } from "./golden.ts";
 import { addDays, NOW } from "./utils.ts";
 
 const GENERATED = [
@@ -127,6 +127,23 @@ describe("runCheck", () => {
 
     expect(list.output.at(-1)).toBe("No problems found.\n");
     expect(code).toBe(0);
+  });
+
+  test("accepts a list that only has candidates", async () => {
+    rmSync(join(list.root, "README.template.md"));
+    writeFileSync(join(list.root, "data/curated.yaml"), "");
+    writeFileSync(
+      join(list.root, "awesome.config.ts"),
+      [
+        `import config from ${JSON.stringify(CONFIG_URL)};`,
+        "export default { ...config, sources: config.sources.slice(1, 2), rules: config.rules.slice(1) };",
+      ].join("\n")
+    );
+    await updateAfter(0);
+
+    expect(read("data/state.json")).toContain('"status": "candidate"');
+    expect(read("data/state.json")).not.toContain('"status": "listed"');
+    expect(await runCheck(list.environment, { isOffline: true })).toBe(0);
   });
 
   test("reports drift and lint errors", { timeout: 20_000 }, async () => {

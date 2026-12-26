@@ -35,6 +35,7 @@ import { openSnapshot } from "./snapshot.ts";
 import {
   STATE_FILE,
   type StateEntity,
+  isRendered,
   parseState,
   serializeState,
 } from "./state.ts";
@@ -130,7 +131,8 @@ export async function runCheck(
     }
   }
   const readmePath = getOutputPath(root, config, README_FILE);
-  if (existsSync(readmePath)) {
+  // A list that only has candidates can't pass awesome-lint.
+  if (state.some(isRendered) && existsSync(readmePath)) {
     const errors = await lintReadme(readmePath, {
       isOffline: isOffline || !parseGitHubUrl(config.repository),
     });
