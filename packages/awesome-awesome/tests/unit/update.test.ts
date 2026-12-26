@@ -677,6 +677,7 @@ overrides:
 
     expect(state.map(({ status }) => status)).toEqual(["listed", "rejected"]);
     expect(report.removed).toMatchObject([{ reason: "rejected, spam" }]);
+    expect(report.isSafe).toBe(true);
   });
 
   test("includes and pinned entries skip thresholds and the waiting time", async () => {

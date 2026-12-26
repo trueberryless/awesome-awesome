@@ -1,4 +1,5 @@
 import {
+  appendFileSync,
   cpSync,
   existsSync,
   mkdirSync,
@@ -64,9 +65,9 @@ describe("runUpdate", () => {
   test("returns another exit code for an unsafe run", async () => {
     await updateAfter(0);
     await updateAfter(6);
-    writeFileSync(
-      join(list.root, "data/curated.yaml"),
-      "rejects: [{ id: npm:fixture-cli, reason: broken }]"
+    appendFileSync(
+      join(list.root, "README.template.md"),
+      "\n[CLI](https://github.com/octo-org/fixture-cli)\n"
     );
 
     expect(await updateAfter(7)).toBe(2);

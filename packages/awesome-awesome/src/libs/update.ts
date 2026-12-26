@@ -432,6 +432,8 @@ function createReport(
     unverified: 0,
   };
 
+  let unexpectedRemovals = 0;
+
   for (const decision of decisions) {
     const { draft, entity, exclusion, isCovered, section, verdict } = decision;
     const [prior] = draft.group.priors;
@@ -455,6 +457,7 @@ function createReport(
       report.added.push({ ...entry, section: entity.section ?? "" });
     } else if (wasRendered && !isNowRendered) {
       report.removed.push({ ...entry, reason: getRemovalReason(decision) });
+      if (draft.rejection === undefined) unexpectedRemovals += 1;
     } else if (wasRendered && isNowRendered) {
       if (prior.section !== entity.section) {
         report.moved.push({
@@ -471,7 +474,7 @@ function createReport(
   const listedCount = state.filter(isRendered).length;
   return {
     ...report,
-    isSafe: report.removed.length <= listedCount * MAX_REMOVED_SHARE,
+    isSafe: unexpectedRemovals <= listedCount * MAX_REMOVED_SHARE,
     added: sortEntries(report.added),
     removed: sortEntries(report.removed),
     moved: sortEntries(report.moved),

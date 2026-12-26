@@ -78,4 +78,4 @@ A source that shrank for good is only degraded once, because the next run compar
 
 A run that removes more than 5% of the listed entries is unsafe. The files are still written so that you can review them, but `awesome update` exits with `2` and the report starts with a warning.
 
-On a list with fewer than 20 entries, every removal is unsafe.
+Entries that you reject yourself don't count. On a list with fewer than 20 entries, every other removal is unsafe.
