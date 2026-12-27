@@ -1,5 +1,11 @@
 # awesome-awesome
 
+## 0.1.3
+
+### Patch Changes
+
+- [#13](https://github.com/trueberryless/awesome-awesome/pull/13) [`2ff846f`](https://github.com/trueberryless/awesome-awesome/commit/2ff846f48fb7644ef32093c9dc960bf1db796813) Thanks [@trueberryless](https://github.com/trueberryless)! - Fixes packages showing the title and description of their repository when their source uses the repository as the `url`
+
 ## 0.1.2
 
 ### Patch Changes

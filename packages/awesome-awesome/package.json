@@ -1,6 +1,6 @@
 {
   "name": "awesome-awesome",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Deterministic engine for self-updating awesome lists.",
   "keywords": [
     "awesome",
