@@ -4,12 +4,15 @@ import { requestJson } from "./json.ts";
 import type { HttpClient, Lookup, Page } from "./types.ts";
 import { parseGitHubUrl, toKey } from "./url.ts";
 
-const ATTRIBUTE_RE = /([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g;
-const COMMENT_RE = /<!--.*?-->/gs;
+const ATTRIBUTE_RE =
+  /([^\s"'=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
 const GITHUB_TITLE_RE = /^GitHub - [^:]+: (.+?)(?: · GitHub)?$/s;
-const META_RE = /<meta\s(?:[^>"']|"[^"]*"|'[^']*')*>/gi;
+const MAX_PAGE_LENGTH = 1_000_000;
+const MAX_TEXT_LENGTH = 1_000;
 const PACKAGE_KEY_RE = /^(crates|npm):(.+)$/;
-const TITLE_RE = /<title[^>]*>([^<]*)<\/title>/i;
+// Every alternative also ends with the page, so broken HTML is never scanned twice.
+const TAG_RE =
+  /<!--.*?(?:-->|$)|<title\b[^>]*(?:>([^<]*)|$)|<meta\s((?:[^>"']+|"[^"]*(?:"|$)|'[^']*(?:'|$))*)/gis;
 
 const npmSchema = z.object({ description: z.string().optional() });
 const crateSchema = z.object({
@@ -49,8 +52,11 @@ export async function findPage(
 }
 
 function parsePage(text: string, url: string): Page {
-  const html = text.replace(COMMENT_RE, "");
-  const heading = TITLE_RE.exec(html)?.[1]?.trim();
+  const tags = [...text.slice(0, MAX_PAGE_LENGTH).matchAll(TAG_RE)];
+  const heading = tags
+    .find(([, title]) => title !== undefined)?.[1]
+    ?.trim()
+    .slice(0, MAX_TEXT_LENGTH);
 
   const github = parseGitHubUrl(url);
   if (github) {
@@ -63,7 +69,7 @@ function parsePage(text: string, url: string): Page {
   }
 
   const meta = new Map(
-    [...html.matchAll(META_RE)].reverse().flatMap(([tag]) => {
+    tags.reverse().flatMap(([, , tag = ""]) => {
       const attributes = new Map(
         [...tag.matchAll(ATTRIBUTE_RE)].map(
           ([, key = "", double, single, bare]) => [
@@ -73,7 +79,10 @@ function parsePage(text: string, url: string): Page {
         )
       );
       const key = attributes.get("property") ?? attributes.get("name");
-      const content = attributes.get("content")?.trim();
+      const content = attributes
+        .get("content")
+        ?.trim()
+        .slice(0, MAX_TEXT_LENGTH);
       return key && content ? [[key.toLowerCase(), content] as const] : [];
     })
   );

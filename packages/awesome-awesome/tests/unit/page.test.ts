@@ -52,6 +52,19 @@ describe("findPage", () => {
     expect(await findPage(http, url)).toEqual({ kind: "ok", value });
   });
 
+  test.each([
+    ["comments", "<!--"],
+    ["titles", "<title"],
+    ["meta tags", "<meta "],
+    ["quotes", `<meta a="'`],
+    ["attributes", "<meta " + "a".repeat(50_000)],
+    ["spaces", "<meta a" + " ".repeat(50_000)],
+  ])("reads broken %s in linear time", { timeout: 2_000 }, async (_, part) => {
+    const http = respond(part.repeat(200_000 / part.length));
+
+    expect((await findPage(http, "https://a.dev")).kind).toBe("ok");
+  });
+
   test("asks the registries about packages", async () => {
     const http = respond(
       JSON.stringify({
