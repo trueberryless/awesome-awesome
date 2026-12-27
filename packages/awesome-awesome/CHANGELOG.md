@@ -1,5 +1,13 @@
 # awesome-awesome
 
+## 0.1.4
+
+### Patch Changes
+
+- [#16](https://github.com/trueberryless/awesome-awesome/pull/16) [`f0a67c0`](https://github.com/trueberryless/awesome-awesome/commit/f0a67c071a4dfd09dfc7ffbda049c7386c1eb26a) Thanks [@trueberryless](https://github.com/trueberryless)! - Fixes a source's `downloads` threshold being ignored for a repository that another source returns, which listed projects that didn't qualify
+
+- [#15](https://github.com/trueberryless/awesome-awesome/pull/15) [`1288102`](https://github.com/trueberryless/awesome-awesome/commit/12881026bf8ff6b7cf9ee5c9501ff4ab11dbecca) Thanks [@trueberryless](https://github.com/trueberryless)! - Updates the homepage and the links in the README to the new documentation at https://awesome-awesome-awesome.netlify.app/
+
 ## 0.1.3
 
 ### Patch Changes
