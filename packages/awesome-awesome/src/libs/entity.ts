@@ -142,7 +142,7 @@ export function mergeSignals(group: Group, packages: Package[]): Signals {
   };
 }
 
-/** Anyone can publish something that links to a repository, so it doesn't decide about one that a source returns itself or a human listed. */
+/** Anyone can link to a repository, so only a source that returns it, or a human who listed it, decides. */
 export function getDecidingItems(group: Group): DiscoveredItem[] {
   const own = group.items.filter(isRepositoryItem);
   const imported = findImported(group);

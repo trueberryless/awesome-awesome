@@ -704,6 +704,65 @@ pinned: ["npm:beta"]`,
   });
 });
 
+describe("includes without a title and description", () => {
+  const curated = "includes: [{ url: https://example.com/guide }]";
+  const url = "https://example.com/guide";
+  const page = {
+    kind: "ok",
+    value: { description: "Explains everything", title: "The Guide" },
+  } as const;
+  const unknown = { kind: "unknown", reason: "timeout" } as const;
+
+  test("use those of the page", async () => {
+    const { state } = await run({ curated, world: { pages: { [url]: page } } });
+
+    expect(state).toMatchObject([
+      { description: "Explains everything.", title: "The Guide" },
+    ]);
+  });
+
+  test("keep what a human wrote", async () => {
+    const { state } = await run({
+      curated: `includes: [{ url: ${url}, title: My Guide }]`,
+      world: { pages: { [url]: page } },
+    });
+
+    expect(state).toMatchObject([
+      { description: "Explains everything.", title: "My Guide" },
+    ]);
+  });
+
+  test("describe packages, which keep their name", async () => {
+    const { state } = await run({
+      curated: "pinned: ['npm:@me/tool']",
+      world: {
+        packages: { "@me/tool": createPackage() },
+        pages: {
+          "https://npmx.dev/package/@me/tool": {
+            kind: "ok",
+            value: { description: "Does things" },
+          },
+        },
+      },
+    });
+
+    expect(state).toMatchObject([
+      { description: "Does things.", title: "@me/tool" },
+    ]);
+  });
+
+  test("don't change when the page can't be read", async () => {
+    const first = await run({ curated, world: { pages: { [url]: page } } });
+    const second = await run({
+      curated,
+      state: first.state,
+      world: { pages: { [url]: unknown } },
+    });
+
+    expect(second.state).toEqual(first.state);
+  });
+});
+
 describe("imported entries", () => {
   const imported = {
     ...entity({ id: "gh:1", url: ALPHA_URL }),

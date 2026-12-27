@@ -1,3 +1,4 @@
+import { CURATED_SOURCE } from "./config.ts";
 import type { Curated, Override } from "./curated.ts";
 import {
   type Curation,
@@ -46,8 +47,11 @@ export async function gatherEntities({
     state,
   });
   const curate = createCuration(curated, index.resolver);
-  const drafts = resolveGroups(items, state, index.resolver).map((group) =>
-    createDraft(group, curate, index.resolver)
+  const drafts = await describeBareDrafts(
+    resolveGroups(items, state, index.resolver).map((group) =>
+      createDraft(group, curate, index.resolver)
+    ),
+    lookups
   );
   const getFacts = await lookUpFacts(
     drafts.filter(({ rejection }) => rejection === undefined),
@@ -82,6 +86,41 @@ function createDraft(
     profile: describeGroup(group, override),
     rejection,
   };
+}
+
+/** Nothing but the page itself describes an entity that only `data/curated.yaml` mentions. */
+async function describeBareDrafts(
+  drafts: Draft[],
+  lookups: Lookups
+): Promise<Draft[]> {
+  const isBare = ({ group, override, profile, rejection }: Draft) =>
+    rejection === undefined &&
+    group.repository === undefined &&
+    group.items.length > 0 &&
+    group.items.every(({ source }) => source === CURATED_SOURCE) &&
+    !(override.title && override.description) &&
+    (lookups.isAnonymous || !parseGitHubUrl(profile.url));
+  const urls = drafts.filter(isBare).map(({ profile }) => profile.url);
+  const pages = await lookups.pages(uniqueSorted(urls));
+
+  return drafts.map((draft) => {
+    if (!isBare(draft)) return draft;
+
+    const { group, override, profile } = draft;
+    const page = pages.get(profile.url);
+    // Without an answer, the entry keeps what it says.
+    const texts = page?.kind === "ok" ? page.value : group.priors[0];
+    if (!texts) return draft;
+
+    const { description, title } = texts;
+    const items = group.items.map((item) => ({ ...item, description, title }));
+    const described = { ...group, items };
+    return {
+      ...draft,
+      group: described,
+      profile: describeGroup(described, override),
+    };
+  });
 }
 
 async function lookUpFacts(

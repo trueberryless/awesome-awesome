@@ -150,6 +150,7 @@ async function askEverything({
       http,
     }),
     packages: await lookups.packages(["a"]),
+    pages: await lookups.pages(["https://a.dev"]),
     paths: await lookups.paths([{ nodeId: "R_1", path: "docs" }]),
     repositories: await lookups.repositories([
       { name: "a", owner: "o" },
@@ -172,6 +173,7 @@ function createClients(): Clients {
   const lookups = createFakeLookups({
     crates: { a: createPackage() },
     packages: { a: createPackage() },
+    pages: { "https://a.dev": { kind: "ok", value: { title: "A" } } },
     repositories: [createRepository(1, "o/a")],
   });
   const http: Clients["http"] = {

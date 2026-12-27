@@ -58,7 +58,7 @@ overrides:
 ```
 
 - `pinned` entries come first in their section.
-- `includes` adds projects that no source finds.
+- `includes` adds projects that no source finds. Without a `title` or `description`, they use those of the page, repository or package.
 - `rejects` keeps a project out for as long as it is in this file.
 - `overrides` replaces the `section`, `title` or `description` of an entry.
 

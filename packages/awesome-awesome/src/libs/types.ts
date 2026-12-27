@@ -182,12 +182,19 @@ export interface Package {
   status: Status;
 }
 
+/** How a page describes itself. */
+export interface Page {
+  description?: string | undefined;
+  title?: string | undefined;
+}
+
 /** Every remote question the engine asks about entities it already knows. */
 export interface Lookups {
   crates(names: string[]): Promise<Map<string, Lookup<Package>>>;
   packages(names: string[]): Promise<Map<string, Lookup<Package>>>;
   /** Whether nobody can ask GitHub, so that only the public page of a repository tells whether it exists. */
   isAnonymous?: boolean;
+  pages(urls: string[]): Promise<Map<string, Lookup<Page>>>;
   paths: GitHubClient["findPaths"];
   repositories: GitHubClient["findRepositories"];
   urls(urls: string[]): Promise<Map<string, Status>>;
