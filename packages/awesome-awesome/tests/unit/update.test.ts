@@ -668,6 +668,16 @@ overrides:
     expect(report.moved).toMatchObject([{ from: "tools", to: "themes" }]);
   });
 
+  test("overrides apply while a source is degraded", async () => {
+    const { state } = await run({
+      curated: "overrides: { 'url:alpha.dev': { title: First } }",
+      sources: [createSource([], { degraded: "HTTP 500" })],
+      state: [entity({ id: "url:alpha.dev", url: "https://alpha.dev" })],
+    });
+
+    expect(state).toMatchObject([{ status: "listed", title: "First" }]);
+  });
+
   test("rejects are permanent and keep the entity in the state", async () => {
     const { report, state } = await run({
       curated: `rejects: [{ id: https://beta.dev/, reason: spam }]`,
@@ -833,6 +843,43 @@ describe("imported entries", () => {
     expect(first.state).toMatchObject([{ status: "missing" }]);
     expect(second.state).toEqual([]);
   });
+
+  test.each([
+    ["healthy", undefined],
+    ["degraded", "HTTP 500"],
+  ])(
+    "keep their text and section when a %s source merges them",
+    async (_, degraded) => {
+      const { state } = await run({
+        sources: [
+          createSource([{ id: "npm:alpha", links: [ALPHA_URL] }], {
+            ...(degraded && { degraded }),
+          }),
+        ],
+        state: [
+          entity({ id: "gh:1", title: "alpha", url: ALPHA_URL }),
+          {
+            ...imported,
+            id: "npm:alpha",
+            url: "https://npmx.dev/package/alpha",
+          },
+        ],
+        world: {
+          packages: { alpha: createPackage() },
+          repositories: [repository],
+        },
+      });
+
+      expect(state).toMatchObject([
+        {
+          description: "Written by hand.",
+          id: "gh:1",
+          section: "tools/cli",
+          title: "The Alpha",
+        },
+      ]);
+    }
+  );
 
   test("aren't decided by a package that links to them", async () => {
     const { state } = await run({

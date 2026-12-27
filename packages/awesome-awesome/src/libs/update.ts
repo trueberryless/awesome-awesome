@@ -246,10 +246,10 @@ function decide(
 
   // Entities nobody sees keep their content, so the state only changes with their status.
   const isUnseen = next !== undefined && !isRendered(next);
-  const isStored =
-    prior && (!isCurrent || (isUnseen && prior.status === next.status));
-  const { flags, ...content } = isStored
-    ? { ...prior, ...applyOverride(prior, override) }
+  const isStored = !isCurrent || (isUnseen && prior?.status === next.status);
+  const stored = isStored ? (findImported(group) ?? prior) : undefined;
+  const { flags, ...content } = stored
+    ? { ...stored, ...applyOverride(stored, override) }
     : draft.profile;
   const { flags: inspected, pending } = getInspectedFlags(
     // Projects in triage have no flags anyone sees.
@@ -270,7 +270,8 @@ function decide(
       description: content.description,
       section,
       flags: getFlags({ config, flags, inspected, isPinned, signals }),
-      ...next,
+      since: next.since,
+      status: next.status,
       ...(pending && { pending }),
       ...(findImported(group) && { imported: true }),
     },
@@ -347,10 +348,11 @@ function getSection({
     };
   }
 
+  const paths = getSectionPaths(config);
   const stored =
-    prior?.section && getSectionPaths(config).includes(prior.section)
-      ? prior.section
-      : null;
+    [findImported(group)?.section, prior?.section].find(
+      (path) => path && paths.includes(path)
+    ) ?? null;
   const canReclassify =
     isCurrent && group.items.length > 0 && !findImported(group);
   if (canReclassify || stored === null) {
