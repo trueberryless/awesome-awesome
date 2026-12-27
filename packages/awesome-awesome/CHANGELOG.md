@@ -1,5 +1,23 @@
 # awesome-awesome
 
+## 0.1.2
+
+### Patch Changes
+
+- [#11](https://github.com/trueberryless/awesome-awesome/pull/11) [`0fb097b`](https://github.com/trueberryless/awesome-awesome/commit/0fb097b9bba15d70c11290f0aaecd7393a7f2b78) Thanks [@trueberryless](https://github.com/trueberryless)! - Fixes pinned and included projects without a `title` or `description` showing only their address. They use the title and description of their page or package instead.
+
+- [#11](https://github.com/trueberryless/awesome-awesome/pull/11) [`0fb097b`](https://github.com/trueberryless/awesome-awesome/commit/0fb097b9bba15d70c11290f0aaecd7393a7f2b78) Thanks [@trueberryless](https://github.com/trueberryless)! - Fixes `awesome check` failing for a new list that only has candidates, which kept the first update from ever being committed
+
+- [#11](https://github.com/trueberryless/awesome-awesome/pull/11) [`0fb097b`](https://github.com/trueberryless/awesome-awesome/commit/0fb097b9bba15d70c11290f0aaecd7393a7f2b78) Thanks [@trueberryless](https://github.com/trueberryless)! - Fixes entries of `awesome import` losing their title, description and section, or leaving the list because of the thresholds. Entries imported with an earlier version aren't marked in `data/state.json`, so add `"imported": true` to those you want to keep as they are.
+
+- [#11](https://github.com/trueberryless/awesome-awesome/pull/11) [`0fb097b`](https://github.com/trueberryless/awesome-awesome/commit/0fb097b9bba15d70c11290f0aaecd7393a7f2b78) Thanks [@trueberryless](https://github.com/trueberryless)! - Fixes packages of other people being able to rename, describe or remove the entry of a repository by linking to it. An entry for a repository that a source returns itself now uses the title, description and status of the repository, so some titles can change once from the package name to the repository name.
+
+- [#11](https://github.com/trueberryless/awesome-awesome/pull/11) [`0fb097b`](https://github.com/trueberryless/awesome-awesome/commit/0fb097b9bba15d70c11290f0aaecd7393a7f2b78) Thanks [@trueberryless](https://github.com/trueberryless)! - Fixes `overrides` being ignored for entries of a source that is degraded
+
+- [#11](https://github.com/trueberryless/awesome-awesome/pull/11) [`0fb097b`](https://github.com/trueberryless/awesome-awesome/commit/0fb097b9bba15d70c11290f0aaecd7393a7f2b78) Thanks [@trueberryless](https://github.com/trueberryless)! - Fixes `rejects` counting as unsafe removals, which stopped the update of small lists after a single rejected entry
+
+- [#11](https://github.com/trueberryless/awesome-awesome/pull/11) [`0fb097b`](https://github.com/trueberryless/awesome-awesome/commit/0fb097b9bba15d70c11290f0aaecd7393a7f2b78) Thanks [@trueberryless](https://github.com/trueberryless)! - Fixes projects that are gone staying in the list for as long as any unrelated source was degraded
+
 ## 0.1.1
 
 ### Patch Changes
