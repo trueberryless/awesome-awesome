@@ -345,6 +345,28 @@ describe("a package that links to a repository of someone else", () => {
     ]);
   });
 
+  test.each([
+    ["few", 1, 0],
+    ["many", 500, 1],
+  ])(
+    "only helps an unpopular repository with %s downloads when they are enough",
+    async (_, downloads, count) => {
+      const { state } = await run({
+        sources: [
+          source("npm", [{ ...stranger, signals: { downloads } }], {
+            thresholds: { downloads: { enter: 100, exit: 50 } },
+          }),
+          source("docs", [alpha], {
+            thresholds: { stars: { enter: 1000, exit: 500 } },
+          }),
+        ],
+        world: { packages: { stranger: createPackage() }, repositories },
+      });
+
+      expect(state).toHaveLength(count);
+    }
+  );
+
   test("still decides when nothing else returns the repository", async () => {
     const { state } = await run({
       sources: [source("npm", [stranger])],
@@ -468,6 +490,34 @@ describe("lifecycle", () => {
     });
 
     expect(state[0]?.status).toBe("missing");
+  });
+
+  test("applies the downloads of a source that knows the website of a repository", async () => {
+    const { state } = await run({
+      sources: [
+        source(
+          "store",
+          [
+            {
+              id: "atstore:alpha",
+              signals: { downloads: 1 },
+              url: "https://alpha.dev",
+            },
+          ],
+          { thresholds: { downloads: { enter: 2, exit: 1 } } }
+        ),
+        source("github", [alpha], {
+          thresholds: { stars: { enter: 1000, exit: 500 } },
+        }),
+      ],
+      world: {
+        repositories: [
+          createRepository(1, "o/alpha", { homepage: "https://alpha.dev" }),
+        ],
+      },
+    });
+
+    expect(state).toEqual([]);
   });
 
   test("applies the thresholds of the source or the list", async () => {

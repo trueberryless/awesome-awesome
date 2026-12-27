@@ -165,15 +165,25 @@ function judge(draft: Draft, options: JudgeOptions): Judgement {
     rejection !== undefined
       ? { signals: mergeSignals(group, []), status: { kind: "ok" } }
       : getFacts(draft);
-  const verdict = qualify({
-    isListed: prior !== undefined && isRendered(prior),
-    now,
-    signals,
-    status,
-    thresholds: isPicked(draft, sources)
-      ? [{}]
-      : getThresholds(config, sources),
-  });
+  const qualifyWith = (items: DiscoveredItem[]) =>
+    qualify({
+      isListed: prior !== undefined && isRendered(prior),
+      now,
+      signals: {
+        ...signals,
+        downloads: mergeSignals({ ...group, items }, []).downloads,
+      },
+      status,
+      thresholds: isPicked(draft, sources)
+        ? [{}]
+        : getThresholds(
+            config,
+            items.map(({ source }) => source)
+          ),
+    });
+  // Linked packages can help an entry to qualify, but never keep it out.
+  const own = qualifyWith(getDecidingItems(group));
+  const verdict = own.result === "in" ? own : qualifyWith(group.items);
 
   return { draft, isFrozen, knownSources, signals, sources, status, verdict };
 }

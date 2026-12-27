@@ -123,9 +123,7 @@ export function mergeSignals(group: Group, packages: Package[]): Signals {
 
   return {
     bin: all.some(({ bin }) => bin),
-    downloads: getMaximum(
-      getDecidingItems(group).map(({ signals }) => signals?.downloads)
-    ),
+    downloads: getMaximum(all.map(({ downloads }) => downloads)),
     isTemplate: all.some(({ isTemplate }) => isTemplate),
     keywords: uniqueSorted(all.flatMap(({ keywords }) => keywords)),
     languages: uniqueSorted(all.flatMap(({ languages }) => languages)),
@@ -144,10 +142,11 @@ export function mergeSignals(group: Group, packages: Package[]): Signals {
 
 /** Anyone can link to a repository, so only a source that returns it, or a human who listed it, decides. */
 export function getDecidingItems(group: Group): DiscoveredItem[] {
-  const own = group.items.filter(isRepositoryItem);
+  const { items } = group;
   const imported = findImported(group);
-  const isKnown = imported && parseGitHubUrl(imported.url);
-  return own.length > 0 || isKnown ? own : group.items;
+  const isKnown =
+    items.some(isRepositoryItem) || (imported && parseGitHubUrl(imported.url));
+  return isKnown ? items.filter((item) => !getPackageName(item)) : items;
 }
 
 export function findImported({ priors }: Group): StateEntity | undefined {
