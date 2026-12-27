@@ -18,19 +18,19 @@ npm install --save-dev awesome-awesome
 npx awesome update
 ```
 
-The [getting started guide](https://github.com/trueberryless/awesome-awesome/blob/main/docs/src/content/docs/getting-started.md) shows how to set up a list.
+The [getting started guide](https://awesome-awesome-awesome.netlify.app/getting-started/) shows how to set up a list.
 
 ## Documentation
 
-- [Getting started](https://github.com/trueberryless/awesome-awesome/blob/main/docs/src/content/docs/getting-started.md): set up a list and update it in CI
-- [Topics](https://github.com/trueberryless/awesome-awesome/blob/main/docs/src/content/docs/topics.md): search many platforms with a few tags
-- [Contract](https://github.com/trueberryless/awesome-awesome/blob/main/docs/src/content/docs/contract.md): what you can rely on
-- [Data files](https://github.com/trueberryless/awesome-awesome/blob/main/docs/src/content/docs/data-files.md): which files exist and who writes them
-- [Rules](https://github.com/trueberryless/awesome-awesome/blob/main/docs/src/content/docs/rules.md): sort projects into sections
-- [Lifecycle](https://github.com/trueberryless/awesome-awesome/blob/main/docs/src/content/docs/lifecycle.md): when projects join and leave the list
-- [Adapters](https://github.com/trueberryless/awesome-awesome/blob/main/docs/src/content/docs/adapters.md): where projects come from
-- [Run it on any CI](https://github.com/trueberryless/awesome-awesome/blob/main/docs/src/content/docs/recipes/other-ci.md): GitLab, Forgejo, Tangled and cron
-- [AI review](https://github.com/trueberryless/awesome-awesome/blob/main/docs/src/content/docs/recipes/ai-review.md): an optional job that comments on pull requests
+- [Getting started](https://awesome-awesome-awesome.netlify.app/getting-started/): set up a list and update it in CI
+- [Topics](https://awesome-awesome-awesome.netlify.app/topics/): search many platforms with a few tags
+- [Contract](https://awesome-awesome-awesome.netlify.app/contract/): what you can rely on
+- [Data files](https://awesome-awesome-awesome.netlify.app/data-files/): which files exist and who writes them
+- [Rules](https://awesome-awesome-awesome.netlify.app/rules/): sort projects into sections
+- [Lifecycle](https://awesome-awesome-awesome.netlify.app/lifecycle/): when projects join and leave the list
+- [Adapters](https://awesome-awesome-awesome.netlify.app/adapters/): where projects come from
+- [Run it on any CI](https://awesome-awesome-awesome.netlify.app/recipes/other-ci/): GitLab, Forgejo, Tangled and cron
+- [AI review](https://awesome-awesome-awesome.netlify.app/recipes/ai-review/): an optional job that comments on pull requests
 
 ## License
 
