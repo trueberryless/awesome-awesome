@@ -97,7 +97,7 @@ A repository is identified by its number on GitHub, so it keeps its history when
 | `atstore:<id>`       | An app from a custom atstore source  |
 | `url:<address>`      | Any other page                       |
 
-Projects from several sources are merged when they link to the same repository or package. When a source returns the repository itself, packages that link to it only add keywords and flags. They can't rename or remove the entry, because anyone can publish a package that names your repository.
+Projects from several sources are merged when they link to the same repository or package. When a source returns the repository itself, packages that link to it only add flags, their update date, and the names and keywords that [rules](/rules/) look at. They can't rename or remove the entry, because anyone can publish a package that names your repository.
 
 ## `README.template.md`
 
