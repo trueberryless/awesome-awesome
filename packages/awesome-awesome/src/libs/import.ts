@@ -74,6 +74,7 @@ export async function importList({
         ...profile,
         section,
         flags,
+        imported: true,
         ...(section === null
           ? { status: "candidate", since: { candidate: today } }
           : { status: "listed", since: { listed: today } }),

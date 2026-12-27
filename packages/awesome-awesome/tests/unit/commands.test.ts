@@ -1,4 +1,5 @@
 import {
+  appendFileSync,
   cpSync,
   existsSync,
   mkdirSync,
@@ -17,7 +18,7 @@ import {
   runUpdate,
   runWhy,
 } from "../../src/libs/commands.ts";
-import { createList } from "./golden.ts";
+import { CONFIG_URL, createList } from "./golden.ts";
 import { addDays, NOW } from "./utils.ts";
 
 const GENERATED = [
@@ -64,9 +65,9 @@ describe("runUpdate", () => {
   test("returns another exit code for an unsafe run", async () => {
     await updateAfter(0);
     await updateAfter(6);
-    writeFileSync(
-      join(list.root, "data/curated.yaml"),
-      "rejects: [{ id: npm:fixture-cli, reason: broken }]"
+    appendFileSync(
+      join(list.root, "README.template.md"),
+      "\n[CLI](https://github.com/octo-org/fixture-cli)\n"
     );
 
     expect(await updateAfter(7)).toBe(2);
@@ -127,6 +128,35 @@ describe("runCheck", () => {
 
     expect(list.output.at(-1)).toBe("No problems found.\n");
     expect(code).toBe(0);
+  });
+
+  test("accepts a list that only has candidates", async () => {
+    rmSync(join(list.root, "README.template.md"));
+    writeFileSync(join(list.root, "data/curated.yaml"), "");
+    writeFileSync(
+      join(list.root, "awesome.config.ts"),
+      [
+        `import config from ${JSON.stringify(CONFIG_URL)};`,
+        "export default { ...config, sources: config.sources.slice(1, 2), rules: config.rules.slice(1) };",
+      ].join("\n")
+    );
+    await updateAfter(0);
+
+    expect(read("data/state.json")).toContain('"status": "candidate"');
+    expect(read("data/state.json")).not.toContain('"status": "listed"');
+    expect(await runCheck(list.environment, { isOffline: true })).toBe(0);
+  });
+
+  test("reports other lint errors of a list that only has candidates", async () => {
+    writeFileSync(
+      join(list.root, "README.template.md"),
+      "# List\n\n> Things.\n\n## Contents\n\n{{toc}}\n\n{{sections}}\n"
+    );
+    writeFileSync(join(list.root, "data/curated.yaml"), "");
+    await runRender(list.environment);
+
+    expect(await runCheck(list.environment, { isOffline: true })).toBe(1);
+    expect(list.output.at(-1)).toMatch(/^- .*Missing Awesome badge.*\n$/);
   });
 
   test("reports drift and lint errors", { timeout: 20_000 }, async () => {
@@ -226,6 +256,31 @@ describe("runImport", () => {
     const report = JSON.parse(read(".awesome/report.json"));
     expect(report.removed).toEqual([]);
     expect(read("README.md")).toContain("octo-org/small");
+  });
+
+  test("keeps the entries as they were written", async () => {
+    writeFileSync(join(list.root, "old.md"), readme);
+    await runImport(list.environment, "old.md");
+    const before = JSON.parse(read("data/state.json"));
+
+    for (const days of [0, 10, 40]) expect(await updateAfter(days)).toBe(0);
+
+    const after = JSON.parse(read("data/state.json"));
+    const pick = ({
+      description,
+      id,
+      section,
+      status,
+      title,
+    }: Record<string, string>) => ({ description, id, section, status, title });
+    const ids = ["gh:6", "url:guide.example.com"];
+    const isListed = ({ id }: { id: string }) => ids.includes(id);
+    expect(after.filter(isListed).map(pick)).toEqual(
+      before.filter(isListed).map(pick)
+    );
+    expect(
+      after.find(({ title }: { title: string }) => title === "CLI")
+    ).toMatchObject({ description: "A tool.", section: "plugins/cli" });
   });
 
   test("doesn't touch entities it already knows", async () => {

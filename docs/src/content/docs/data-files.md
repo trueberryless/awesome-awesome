@@ -58,11 +58,11 @@ overrides:
 ```
 
 - `pinned` entries come first in their section.
-- `includes` adds projects that no source finds.
+- `includes` adds projects that no source finds. Without a `title` or `description`, they use those of the page, repository or package.
 - `rejects` keeps a project out for as long as it is in this file.
 - `overrides` replaces the `section`, `title` or `description` of an entry.
 
-Pinned and included projects skip the thresholds and the waiting time, but they still leave the list when they are gone. A subsection is written as `section/subsection`.
+Pinned, included and [imported](/getting-started/#create-a-list) projects skip the thresholds and the waiting time, but they still leave the list when they are gone. A subsection is written as `section/subsection`.
 
 You can refer to a project by its id, one of its aliases or its URL.
 
@@ -84,7 +84,7 @@ The state holds one object per project, sorted by id:
 }
 ```
 
-`pending` appears while a flag of an [inspection](/lifecycle/#inspection) waits for its second run.
+`pending` appears while a flag of an [inspection](/lifecycle/#inspection) waits for its second run. `imported` marks the entries of `awesome import`, which keep their title, description and section.
 
 A repository is identified by its number on GitHub, so it keeps its history when it is renamed:
 
@@ -97,7 +97,7 @@ A repository is identified by its number on GitHub, so it keeps its history when
 | `atstore:<id>`       | An app from a custom atstore source  |
 | `url:<address>`      | Any other page                       |
 
-Projects from several sources are merged when they link to the same repository or package.
+Projects from several sources are merged when they link to the same repository or package. When a source returns the repository itself, packages that link to it only add flags, their update date, and the names and keywords that [rules](/rules/) look at. They can't rename or remove the entry, because anyone can publish a package that names your repository.
 
 ## `README.template.md`
 

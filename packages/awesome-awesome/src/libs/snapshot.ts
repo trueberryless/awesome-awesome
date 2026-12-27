@@ -12,6 +12,7 @@ const FILES = [
   "files",
   "inspections",
   "packages",
+  "pages",
   "paths",
   "repositories",
   "repository-names",
@@ -76,6 +77,7 @@ export async function openSnapshot(
     crates: (names) => answerAll("crates", names, clients?.lookups.crates),
     packages: (names) =>
       answerAll("packages", names, clients?.lookups.packages),
+    pages: (urls) => answerAll("pages", urls, clients?.lookups.pages),
     async paths(paths) {
       const byKey = new Map(
         paths.map((path) => [`${path.nodeId}/${path.path}`, path])

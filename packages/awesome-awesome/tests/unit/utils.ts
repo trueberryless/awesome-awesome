@@ -8,6 +8,7 @@ import type {
   Lookup,
   Lookups,
   Package,
+  Page,
   Repository,
   Source,
   SourceContext,
@@ -101,6 +102,7 @@ export function createFakeLookups(world: World = {}): Lookups {
   const {
     crates = {},
     packages = {},
+    pages = {},
     paths = {},
     repositories = [],
     urls = {},
@@ -117,6 +119,8 @@ export function createFakeLookups(world: World = {}): Lookups {
   return {
     crates: async (names) => toMap(names, (name) => find(crates, name)),
     packages: async (names) => toMap(names, (name) => find(packages, name)),
+    pages: async (all) =>
+      toMap(all, (url) => pages[url] ?? { kind: "ok", value: {} }),
     paths: async (all) =>
       new Map(
         all.map(({ nodeId, path }) => [
@@ -195,6 +199,7 @@ export interface World {
   isAnonymous?: boolean;
   isGitHubDown?: boolean;
   packages?: Record<string, Package | Status>;
+  pages?: Record<string, Lookup<Page>>;
   paths?: Record<string, Status>;
   repositories?: (Repository & { formerName?: string })[];
   urls?: Record<string, Status>;

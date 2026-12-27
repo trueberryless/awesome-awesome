@@ -252,6 +252,90 @@ describe("identity", () => {
   });
 });
 
+describe("a package that links to a repository of someone else", () => {
+  const alpha = { title: "alpha", url: ALPHA_URL };
+  const stranger = {
+    description: "Buy my metal band merch.",
+    id: "npm:stranger",
+    links: [ALPHA_URL],
+    signals: { downloads: 1, keywords: ["metal band"], names: ["stranger"] },
+    title: "stranger",
+  };
+  const repositories = [
+    createRepository(1, "o/alpha", {
+      description: "The original.",
+      topics: ["mastodon"],
+    }),
+  ];
+
+  test("doesn't change the entry", async () => {
+    const { state } = await run({
+      sources: [source("npm", [stranger]), source("docs", [alpha])],
+      world: { packages: { stranger: createPackage() }, repositories },
+    });
+
+    expect(state).toMatchObject([
+      { description: "The original.", title: "alpha", url: ALPHA_URL },
+    ]);
+  });
+
+  test.each<
+    [string, Partial<AwesomeUserConfig>, NonNullable<World["packages"]>]
+  >([
+    [
+      "is deprecated",
+      {},
+      {
+        stranger: createPackage({
+          status: { kind: "gone", reason: "deprecated on npm" },
+        }),
+      },
+    ],
+    [
+      "has few downloads",
+      { thresholds: { downloads: { enter: 100, exit: 50 } } },
+      { stranger: createPackage() },
+    ],
+    [
+      "mentions an excluded word",
+      { topic: { exclude: ["metal band"], tags: ["mastodon"] } },
+      { stranger: createPackage() },
+    ],
+  ])("doesn't remove the entry when it %s", async (_, config, packages) => {
+    const { state } = await run({
+      config,
+      sources: [
+        source("npm", [stranger], { trusted: false }),
+        {
+          ...source("docs", [alpha]),
+          trusted: false,
+        },
+      ],
+      state: [entity({ id: "gh:1", title: "alpha", url: ALPHA_URL })],
+      world: { packages, repositories },
+    });
+
+    expect(state).toMatchObject([{ id: "gh:1", status: "listed" }]);
+  });
+
+  test("still decides when nothing else returns the repository", async () => {
+    const { state } = await run({
+      sources: [source("npm", [stranger])],
+      state: [entity({ id: "gh:1", title: "alpha", url: ALPHA_URL })],
+      world: {
+        packages: {
+          stranger: createPackage({
+            status: { kind: "gone", reason: "deprecated on npm" },
+          }),
+        },
+        repositories,
+      },
+    });
+
+    expect(state[0]?.status).toBe("missing");
+  });
+});
+
 describe("lifecycle", () => {
   const alpha = { title: "Alpha", url: ALPHA_URL };
   const world = { repositories: [createRepository(1, "o/alpha")] };
@@ -465,6 +549,74 @@ describe("degraded sources", () => {
     expect(next).toEqual(state);
   });
 
+  test("don't keep a gone entity that another source used to return", async () => {
+    const degraded = createSource([], { degraded: "HTTP 429", id: "flaky" });
+    let { run: cache, state } = await run({
+      sources: [source("docs", items), degraded],
+    });
+    const statuses: (string | undefined)[] = [];
+
+    for (const days of [7, 14, 21, 28]) {
+      ({ run: cache, state } = await run({
+        days,
+        previousRun: cache,
+        sources: [source("docs", items.slice(1)), degraded],
+        state,
+        world: {
+          urls: { "https://site0.dev": { kind: "gone", reason: "HTTP 404" } },
+        },
+      }));
+      statuses.push(state.find(({ title }) => title === "Site 0")?.status);
+    }
+
+    expect(statuses).toEqual(["missing", "missing", "missing", undefined]);
+  });
+
+  test("freeze an entity that dropped out of the source that returned it", async () => {
+    const first = await run({ sources: [source("docs", items)] });
+    const world: World = {
+      urls: { "https://site0.dev": { kind: "gone", reason: "HTTP 404" } },
+    };
+    const second = await run({
+      days: 7,
+      previousRun: first.run,
+      sources: [source("docs", items.slice(1))],
+      state: first.state,
+      world,
+    });
+    const third = await run({
+      days: 60,
+      previousRun: second.run,
+      sources: [createSource([], { degraded: "HTTP 500", id: "docs" })],
+      state: second.state,
+      world,
+    });
+
+    expect(third.state).toEqual(second.state);
+  });
+
+  test("freeze entities of unknown origin for a single run", async () => {
+    const world: World = {
+      urls: { "https://dead.dev": { kind: "gone", reason: "HTTP 404" } },
+    };
+    const sources = [createSource([], { degraded: "HTTP 500" })];
+    const first = await run({
+      sources,
+      state: [entity({ id: "url:dead.dev", url: "https://dead.dev" })],
+      world,
+    });
+    const second = await run({
+      days: 7,
+      previousRun: first.run,
+      sources,
+      state: first.state,
+      world,
+    });
+
+    expect(first.state[0]?.status).toBe("listed");
+    expect(second.state[0]?.status).toBe("missing");
+  });
+
   test("accept a lower count after one degraded run", async () => {
     const first = await run({ sources: [source("docs", items)] });
     const half = [source("docs", items.slice(0, 5))];
@@ -516,6 +668,16 @@ overrides:
     expect(report.moved).toMatchObject([{ from: "tools", to: "themes" }]);
   });
 
+  test("overrides apply while a source is degraded", async () => {
+    const { state } = await run({
+      curated: "overrides: { 'url:alpha.dev': { title: First } }",
+      sources: [createSource([], { degraded: "HTTP 500" })],
+      state: [entity({ id: "url:alpha.dev", url: "https://alpha.dev" })],
+    });
+
+    expect(state).toMatchObject([{ status: "listed", title: "First" }]);
+  });
+
   test("rejects are permanent and keep the entity in the state", async () => {
     const { report, state } = await run({
       curated: `rejects: [{ id: https://beta.dev/, reason: spam }]`,
@@ -525,6 +687,18 @@ overrides:
 
     expect(state.map(({ status }) => status)).toEqual(["listed", "rejected"]);
     expect(report.removed).toMatchObject([{ reason: "rejected, spam" }]);
+    expect(report.isSafe).toBe(true);
+  });
+
+  test("a rejected package that starts linking to an entry is unsafe", async () => {
+    const { report } = await run({
+      curated: "rejects: [{ id: 'npm:spam', reason: spam }]",
+      sources: [source("npm", [{ id: "npm:spam", links: [ALPHA_URL] }])],
+      state: [entity({ id: "gh:1", url: ALPHA_URL })],
+      world: { repositories: [createRepository(1, "o/alpha")] },
+    });
+
+    expect(report.isSafe).toBe(false);
   });
 
   test("includes and pinned entries skip thresholds and the waiting time", async () => {
@@ -547,6 +721,190 @@ pinned: ["npm:beta"]`,
         section: "tools/cli",
         title: "beta",
       },
+    ]);
+  });
+});
+
+describe("includes without a title and description", () => {
+  const curated = "includes: [{ url: https://example.com/guide }]";
+  const url = "https://example.com/guide";
+  const page = {
+    kind: "ok",
+    value: { description: "Explains everything", title: "The Guide" },
+  } as const;
+  const unknown = { kind: "unknown", reason: "timeout" } as const;
+
+  test("use those of the page", async () => {
+    const { state } = await run({ curated, world: { pages: { [url]: page } } });
+
+    expect(state).toMatchObject([
+      { description: "Explains everything.", title: "The Guide" },
+    ]);
+  });
+
+  test("keep what a human wrote", async () => {
+    const { state } = await run({
+      curated: `includes: [{ url: ${url}, title: My Guide }]`,
+      world: { pages: { [url]: page } },
+    });
+
+    expect(state).toMatchObject([
+      { description: "Explains everything.", title: "My Guide" },
+    ]);
+  });
+
+  test("describe packages, which keep their name", async () => {
+    const { state } = await run({
+      curated: "pinned: ['npm:@me/tool']",
+      world: {
+        packages: { "@me/tool": createPackage() },
+        pages: {
+          "https://npmx.dev/package/@me/tool": {
+            kind: "ok",
+            value: { description: "Does things" },
+          },
+        },
+      },
+    });
+
+    expect(state).toMatchObject([
+      { description: "Does things.", title: "@me/tool" },
+    ]);
+  });
+
+  test("don't change when the page can't be read", async () => {
+    const first = await run({ curated, world: { pages: { [url]: page } } });
+    const second = await run({
+      curated,
+      state: first.state,
+      world: { pages: { [url]: unknown } },
+    });
+
+    expect(second.state).toEqual(first.state);
+  });
+});
+
+describe("imported entries", () => {
+  const imported = {
+    ...entity({ id: "gh:1", url: ALPHA_URL }),
+    description: "Written by hand.",
+    imported: true as const,
+    section: "tools/cli",
+    title: "The Alpha",
+  };
+  const repository = createRepository(1, "o/alpha", {
+    description: "From GitHub",
+    stars: 1,
+  });
+  const config = { thresholds: { stars: { enter: 50, exit: 20 } } };
+
+  test("keep their text and section below the thresholds", async () => {
+    const { report, state } = await run({
+      config,
+      sources: [source("github", [{ title: "alpha", url: ALPHA_URL }])],
+      state: [imported],
+      world: { repositories: [repository] },
+    });
+
+    expect(report).toMatchObject({ moved: [], removed: [], updated: [] });
+    expect(state).toEqual([imported]);
+  });
+
+  test("follow overrides", async () => {
+    const { state } = await run({
+      curated: "overrides: { 'gh:1': { title: Beta, section: themes } }",
+      sources: [source("github", [{ url: ALPHA_URL }])],
+      state: [imported],
+      world: { repositories: [repository] },
+    });
+
+    expect(state).toMatchObject([
+      { description: "Written by hand.", section: "themes", title: "Beta" },
+    ]);
+  });
+
+  test("get a description when they had none", async () => {
+    const { state } = await run({
+      state: [{ ...imported, description: "" }],
+      world: { repositories: [repository] },
+    });
+
+    expect(state).toMatchObject([
+      { description: "From GitHub.", title: "The Alpha" },
+    ]);
+  });
+
+  test("still leave when they are gone", async () => {
+    const world = {
+      repositories: [
+        {
+          ...repository,
+          status: { kind: "gone", reason: "archived" } as const,
+        },
+      ],
+    };
+    const first = await run({ state: [imported], world });
+    const second = await run({
+      days: 21,
+      previousRun: first.run,
+      state: first.state,
+      world,
+    });
+
+    expect(first.state).toMatchObject([{ status: "missing" }]);
+    expect(second.state).toEqual([]);
+  });
+
+  test.each([
+    ["healthy", undefined],
+    ["degraded", "HTTP 500"],
+  ])(
+    "keep their text and section when a %s source merges them",
+    async (_, degraded) => {
+      const { state } = await run({
+        sources: [
+          createSource([{ id: "npm:alpha", links: [ALPHA_URL] }], {
+            ...(degraded && { degraded }),
+          }),
+        ],
+        state: [
+          entity({ id: "gh:1", title: "alpha", url: ALPHA_URL }),
+          {
+            ...imported,
+            id: "npm:alpha",
+            url: "https://npmx.dev/package/alpha",
+          },
+        ],
+        world: {
+          packages: { alpha: createPackage() },
+          repositories: [repository],
+        },
+      });
+
+      expect(state).toMatchObject([
+        {
+          description: "Written by hand.",
+          id: "gh:1",
+          section: "tools/cli",
+          title: "The Alpha",
+        },
+      ]);
+    }
+  );
+
+  test("aren't decided by a package that links to them", async () => {
+    const { state } = await run({
+      sources: [
+        source("npm", [
+          { description: "Spam", id: "npm:spam", links: [ALPHA_URL] },
+        ]),
+      ],
+      state: [imported],
+      world: { repositories: [repository] },
+    });
+
+    expect(state).toMatchObject([
+      { description: "Written by hand.", status: "listed" },
     ]);
   });
 });

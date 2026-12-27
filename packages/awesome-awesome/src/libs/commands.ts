@@ -35,6 +35,7 @@ import { openSnapshot } from "./snapshot.ts";
 import {
   STATE_FILE,
   type StateEntity,
+  isRendered,
   parseState,
   serializeState,
 } from "./state.ts";
@@ -48,6 +49,7 @@ export const README_FILE = "README.md";
 
 const README_NAMES = ["README.md", "readme.md", "Readme.md"];
 
+const NO_SECTIONS_ERROR = "Missing content headers";
 const EXIT_OK = 0;
 const EXIT_FAILED = 1;
 const EXIT_UNSAFE = 2;
@@ -134,7 +136,14 @@ export async function runCheck(
     const errors = await lintReadme(readmePath, {
       isOffline: isOffline || !parseGitHubUrl(config.repository),
     });
-    problems.push(...errors.map((error) => `awesome-lint: ${error}`));
+    // A list that only has candidates has no sections yet.
+    const isExpected = (error: string) =>
+      !state.some(isRendered) && error.endsWith(NO_SECTIONS_ERROR);
+    problems.push(
+      ...errors
+        .filter((error) => !isExpected(error))
+        .map((error) => `awesome-lint: ${error}`)
+    );
   }
 
   if (problems.length === 0) {

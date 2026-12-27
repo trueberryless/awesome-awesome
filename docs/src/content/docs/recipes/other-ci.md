@@ -122,4 +122,4 @@ On your own server, clone the repository and add a line to the crontab:
 
 ## Keep the cache
 
-`.cache/` remembers how many items each source returned, which is how a [shrinking source](/lifecycle/#degraded-sources) is noticed. An update also works without it, but then a search that returns too little isn't recognized.
+`.cache/` remembers how many items each source returned, which is how a [shrinking source](/lifecycle/#degraded-sources) is noticed. An update also works without it, but then a search that returns too little isn't recognized. If every run starts without it, projects that no source returns anymore also stay in the list for as long as any source is degraded, because nothing remembers where they came from.

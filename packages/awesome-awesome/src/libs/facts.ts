@@ -1,9 +1,11 @@
+import { CURATED_SOURCE } from "./config.ts";
 import type { Curated, Override } from "./curated.ts";
 import {
   type Curation,
   type Profile,
   createCuration,
   describeGroup,
+  getDecidingItems,
   getPackageNames,
   mergePackageStatuses,
   mergeSignals,
@@ -45,8 +47,11 @@ export async function gatherEntities({
     state,
   });
   const curate = createCuration(curated, index.resolver);
-  const drafts = resolveGroups(items, state, index.resolver).map((group) =>
-    createDraft(group, curate, index.resolver)
+  const drafts = await describeBareDrafts(
+    resolveGroups(items, state, index.resolver).map((group) =>
+      createDraft(group, curate, index.resolver)
+    ),
+    lookups
   );
   const getFacts = await lookUpFacts(
     drafts.filter(({ rejection }) => rejection === undefined),
@@ -72,15 +77,56 @@ function createDraft(
     ...urls.flatMap((url) => resolver.resolve(url)?.key ?? []),
   ]);
   const { isPinned, override, rejection } = curate(keys);
+  const isEntryRejected = group.priors.some(
+    ({ aliases, id, url }) =>
+      curate([id, ...aliases, resolver.resolve(url)?.key ?? id]).rejection !==
+      undefined
+  );
 
   return {
     group,
+    isEntryRejected,
     isPinned,
     keys,
     override,
     profile: describeGroup(group, override),
     rejection,
   };
+}
+
+/** Nothing but the page itself describes an entity that only `data/curated.yaml` mentions. */
+async function describeBareDrafts(
+  drafts: Draft[],
+  lookups: Lookups
+): Promise<Draft[]> {
+  const isBare = ({ group, override, profile, rejection }: Draft) =>
+    rejection === undefined &&
+    group.repository === undefined &&
+    group.items.length > 0 &&
+    group.items.every(({ source }) => source === CURATED_SOURCE) &&
+    !(override.title && override.description) &&
+    (lookups.isAnonymous || !parseGitHubUrl(profile.url));
+  const urls = drafts.filter(isBare).map(({ profile }) => profile.url);
+  const pages = await lookups.pages(uniqueSorted(urls));
+
+  return drafts.map((draft) => {
+    if (!isBare(draft)) return draft;
+
+    const { group, override, profile } = draft;
+    const page = pages.get(profile.url);
+    // Without an answer, the entry keeps what it says.
+    const texts = page?.kind === "ok" ? page.value : group.priors[0];
+    if (!texts) return draft;
+
+    const { description, title } = texts;
+    const items = group.items.map((item) => ({ ...item, description, title }));
+    const described = { ...group, items };
+    return {
+      ...draft,
+      group: described,
+      profile: describeGroup(described, override),
+    };
+  });
 }
 
 async function lookUpFacts(
@@ -107,7 +153,7 @@ async function lookUpFacts(
       : isAnonymous && parseGitHubUrl(profile.url) !== undefined;
   const urls = drafts.filter(isChecked).map(({ profile }) => profile.url);
 
-  const [crates, packages, pathStatuses, urlStatuses] = await Promise.all([
+  const [crates, npm, pathStatuses, urlStatuses] = await Promise.all([
     lookups.crates(getNames("crates")),
     lookups.packages(getNames("npm")),
     lookups.paths(paths),
@@ -118,13 +164,18 @@ async function lookUpFacts(
     const { group, profile } = draft;
     const registries = [
       { kind: "crates", results: crates },
-      { kind: "npm", results: packages },
+      { kind: "npm", results: npm },
     ] as const;
     const found = registries.flatMap(({ kind, results }) =>
       getPackageNames(group, kind).map((name) => ({
         id: `${kind}:${name}`,
         lookup: results.get(name),
       }))
+    );
+    const deciding = getDecidingItems(group);
+    const packages = found.filter(
+      (entry) =>
+        entry.id === group.id || deciding.some(({ id }) => id === entry.id)
     );
 
     return {
@@ -139,13 +190,13 @@ async function lookUpFacts(
           ? []
           : getRepositoryStatuses(group, index, pathStatuses)),
         mergePackageStatuses(
-          found.map(
+          packages.map(
             ({ id, lookup }) =>
               getItemStatus(group, id) ?? getPackageStatus(lookup)
           )
         ),
-        ...group.items.flatMap(({ id, status }) =>
-          status && !found.some((entry) => entry.id === id) ? [status] : []
+        ...deciding.flatMap(({ id, status }) =>
+          status && !packages.some((entry) => entry.id === id) ? [status] : []
         ),
         ...(isChecked(draft)
           ? [
@@ -205,6 +256,8 @@ function getPackageStatus(lookup: Lookup<Package> | undefined) {
 
 export interface Draft {
   group: Group;
+  /** Whether a reject means the stored entry, and not only something that links to it. */
+  isEntryRejected: boolean;
   isPinned: boolean;
   /** Every key humans can use to refer to the entity. */
   keys: string[];

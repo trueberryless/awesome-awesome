@@ -7,6 +7,7 @@ import {
   getRepositoryPath,
 } from "./identity.ts";
 import { compareCodePoints, uniqueSorted } from "./sort.ts";
+import type { StateEntity } from "./state.ts";
 import { cleanDescription, cleanInline } from "./text.ts";
 import type {
   Flag,
@@ -32,22 +33,43 @@ const EMPTY_SIGNALS: Signals = {
 
 /** Merges everything the sources and humans know about an entity. */
 export function describeGroup(group: Group, override: Override): Profile {
+  const { items, priors } = group;
+  const imported = findImported(group);
+  const stored = imported ?? (items.length === 0 ? priors[0] : undefined);
+  if (!stored) return describeItems(group, override);
+
+  const { description, title } = applyOverride(stored, override);
+  return {
+    description:
+      description ||
+      (imported
+        ? describeItems(group, { ...override, title }).description
+        : ""),
+    flags: items.length === 0 ? stored.flags : getFlags(items),
+    title,
+    url: getStoredUrl(group, stored.url),
+  };
+}
+
+function describeItems(group: Group, override: Override): Profile {
   const { id, items, priors, repository } = group;
   const [prior] = priors;
-  if (items.length === 0 && prior) {
-    return {
-      ...applyOverride(prior, override),
-      flags: prior.flags,
-      url: getStoredUrl(group, prior.url),
-    };
-  }
-
   const packages = new Set(items.map(getPackageName).filter(Boolean));
-  // One of several packages can't speak for the whole repository.
-  const speakers =
-    packages.size > 1 && repository
-      ? items.filter((item) => !getPackageName(item))
-      : items;
+  // One of several packages can't speak for the whole repository, and neither can one that only links to it.
+  const isRepositorySpeaking =
+    items.some(isRepositoryItem) || (packages.size > 1 && repository);
+  const speakers = isRepositorySpeaking
+    ? items
+        .filter((item) => !getPackageName(item))
+        .map((item) =>
+          isRepositoryItem(item)
+            ? {
+                ...item,
+                description: item.description || repository?.description,
+              }
+            : item
+        )
+    : items;
 
   const title =
     cleanInline(override.title ?? "") ||
@@ -86,10 +108,8 @@ export function applyOverride<T extends Pick<Profile, "description" | "title">>(
   };
 }
 
-export function mergeSignals(
-  { items, repository }: Group,
-  packages: Package[]
-): Signals {
+export function mergeSignals(group: Group, packages: Package[]): Signals {
+  const { items, repository } = group;
   const all = [
     ...items.map(({ signals }) => signals ?? {}),
     ...packages.map(({ bin, peerDependencies, publishedAt }) => ({
@@ -103,7 +123,9 @@ export function mergeSignals(
 
   return {
     bin: all.some(({ bin }) => bin),
-    downloads: getMaximum(all.map(({ downloads }) => downloads)),
+    downloads: getMaximum(
+      getDecidingItems(group).map(({ signals }) => signals?.downloads)
+    ),
     isTemplate: all.some(({ isTemplate }) => isTemplate),
     keywords: uniqueSorted(all.flatMap(({ keywords }) => keywords)),
     languages: uniqueSorted(all.flatMap(({ languages }) => languages)),
@@ -118,6 +140,18 @@ export function mergeSignals(
     stars: getMaximum(all.map(({ stars }) => stars)),
     topics: uniqueSorted(all.flatMap(({ topics }) => topics)),
   };
+}
+
+/** Anyone can link to a repository, so only a source that returns it, or a human who listed it, decides. */
+export function getDecidingItems(group: Group): DiscoveredItem[] {
+  const own = group.items.filter(isRepositoryItem);
+  const imported = findImported(group);
+  const isKnown = imported && parseGitHubUrl(imported.url);
+  return own.length > 0 || isKnown ? own : group.items;
+}
+
+export function findImported({ priors }: Group): StateEntity | undefined {
+  return priors.find(({ imported }) => imported);
 }
 
 /** Finds the npm packages or crates whose registry entry decides about the group. */
@@ -225,6 +259,10 @@ function getRegistryUrl(id: string) {
 
 function toHttps(url: string) {
   return `https://${normalizeUrl(url) ?? url}`;
+}
+
+function isRepositoryItem({ id = "", url = "" }: DiscoveredItem) {
+  return getRepositoryId(id) !== undefined || parseGitHubUrl(url) !== undefined;
 }
 
 function getPackageName({ id }: DiscoveredItem) {

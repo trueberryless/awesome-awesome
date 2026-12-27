@@ -27,6 +27,8 @@ const entitySchema = z.strictObject({
   pending: z
     .strictObject({ flags: z.array(z.string()), since: z.iso.date() })
     .optional(),
+  /** Whether a human wrote the entry in the list it was imported from. */
+  imported: z.literal(true).optional(),
 });
 
 export function parseState(json: string): StateEntity[] {
@@ -50,7 +52,7 @@ export function parseState(json: string): StateEntity[] {
 export function serializeState(state: StateEntity[]): string {
   const entities = state
     .toSorted((a, b) => compareCodePoints(a.id, b.id))
-    .map(({ pending, since, ...entity }) => ({
+    .map(({ imported, pending, since, ...entity }) => ({
       id: entity.id,
       aliases: uniqueSorted(entity.aliases),
       title: entity.title,
@@ -68,6 +70,7 @@ export function serializeState(state: StateEntity[]): string {
       ...(pending && {
         pending: { flags: uniqueSorted(pending.flags), since: pending.since },
       }),
+      ...(imported && { imported }),
     }));
 
   return `${JSON.stringify(entities, undefined, 2)}\n`;

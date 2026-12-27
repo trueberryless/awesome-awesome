@@ -39,7 +39,7 @@ These words are searched in the name, the description and the tags of a project.
 
 Projects that are held back appear under "Triage" in `.awesome/report.md` with the reason. Add the good ones to `includes` in [`data/curated.yaml`](/data-files/#datacuratedyaml), and use the others to find better words for `context` and `exclude`. The words can't judge how useful a project is, so expect to add a few entries to `rejects` as well.
 
-Pinned and included projects and those from sources with `trusted: true` aren't checked.
+Pinned, included and imported projects and those from sources with `trusted: true` aren't checked.
 
 ## Platforms
 

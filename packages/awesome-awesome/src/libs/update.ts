@@ -5,7 +5,12 @@ import {
   getSectionPaths,
 } from "./config.ts";
 import type { Curated, Override } from "./curated.ts";
-import { applyOverride, mergeSignals } from "./entity.ts";
+import {
+  applyOverride,
+  findImported,
+  getDecidingItems,
+  mergeSignals,
+} from "./entity.ts";
 import {
   type Draft,
   type FactLookup,
@@ -151,7 +156,7 @@ function getCuratedItems({ includes, pinned }: Curated): DiscoveredItem[] {
 
 function judge(draft: Draft, options: JudgeOptions): Judgement {
   const { config, getFacts, now } = options;
-  const { group, isPinned, rejection } = draft;
+  const { group, rejection } = draft;
   const [prior] = group.priors;
   const sources = uniqueSorted(group.items.map(({ source }) => source));
   const { isFrozen, knownSources } = getFreshness(draft, sources, options);
@@ -165,7 +170,9 @@ function judge(draft: Draft, options: JudgeOptions): Judgement {
     now,
     signals,
     status,
-    thresholds: getThresholds(config, sources, isPinned),
+    thresholds: isPicked(draft, sources)
+      ? [{}]
+      : getThresholds(config, sources),
   });
 
   return { draft, isFrozen, knownSources, signals, sources, status, verdict };
@@ -188,19 +195,19 @@ function decide(
   const [prior] = group.priors;
   const wasRendered = prior !== undefined && isRendered(prior);
   const isTrusted =
-    isPinned ||
-    sources.includes(CURATED_SOURCE) ||
+    isPicked(draft, sources) ||
     config.sources.some(({ id, trusted }) => trusted && sources.includes(id));
+  const deciding = getDecidingItems(group);
   const doubt =
     config.topic &&
     findDoubt(config.topic, {
       description: [
         draft.profile.description,
         group.repository?.description,
-        ...group.items.map(({ description }) => description),
+        ...deciding.map(({ description }) => description),
       ].join("\n"),
       isListed: wasRendered,
-      signals,
+      signals: mergeSignals({ ...group, items: deciding }, []),
       title: draft.profile.title,
     });
   const exclusion = isTrusted
@@ -239,10 +246,10 @@ function decide(
 
   // Entities nobody sees keep their content, so the state only changes with their status.
   const isUnseen = next !== undefined && !isRendered(next);
-  const isStored =
-    prior && (!isCurrent || (isUnseen && prior.status === next.status));
-  const { flags, ...content } = isStored
-    ? { ...prior, ...applyOverride(prior, override) }
+  const isStored = !isCurrent || (isUnseen && prior?.status === next.status);
+  const stored = isStored ? (findImported(group) ?? prior) : undefined;
+  const { flags, ...content } = stored
+    ? { ...stored, ...applyOverride(stored, override) }
     : draft.profile;
   const { flags: inspected, pending } = getInspectedFlags(
     // Projects in triage have no flags anyone sees.
@@ -263,8 +270,10 @@ function decide(
       description: content.description,
       section,
       flags: getFlags({ config, flags, inspected, isPinned, signals }),
-      ...next,
+      since: next.since,
+      status: next.status,
       ...(pending && { pending }),
+      ...(findImported(group) && { imported: true }),
     },
     exclusion,
     isCovered,
@@ -275,35 +284,45 @@ function decide(
   };
 }
 
-/** An entity is frozen when a source that knows it, or could know it, is degraded. */
+/** An entity is frozen when a source that knows it is degraded, or when nobody recorded yet which sources know it. */
 function getFreshness(
   { group: { priors }, keys }: Draft,
   sources: string[],
   { degraded, previousSources }: JudgeOptions
 ) {
   const previous = keys.flatMap((key) => previousSources.get(key) ?? []);
-  const knownSources = uniqueSorted([
-    ...sources,
-    ...previous.filter((source) => degraded.has(source)),
-  ]);
-  const couldBeKnown =
-    priors.length > 0 && sources.length === 0 && previous.length === 0;
+  // Without a source, the last ones that returned the entity are remembered.
+  const knownSources = uniqueSorted(
+    sources.length === 0
+      ? previous
+      : [...sources, ...previous.filter((source) => degraded.has(source))]
+  );
+  const isOriginUnknown =
+    priors.length > 0 &&
+    sources.length === 0 &&
+    !keys.some((key) => previousSources.has(key));
 
   return {
     isFrozen:
       knownSources.some((source) => degraded.has(source)) ||
-      (couldBeKnown && degraded.size > 0),
+      (isOriginUnknown && degraded.size > 0),
     knownSources,
   };
 }
 
+/** Whether a human put the entity in the list. */
+function isPicked({ group, isPinned }: Draft, sources: string[]) {
+  return (
+    isPinned ||
+    sources.includes(CURATED_SOURCE) ||
+    findImported(group) !== undefined
+  );
+}
+
 function getThresholds(
   { sources, thresholds }: AwesomeConfig,
-  sourceIds: string[],
-  isPinned: boolean
+  sourceIds: string[]
 ): Thresholds[] {
-  if (isPinned || sourceIds.includes(CURATED_SOURCE)) return [{}];
-
   const sets = sources
     .filter(({ id }) => sourceIds.includes(id))
     .map((source) =>
@@ -312,7 +331,7 @@ function getThresholds(
   return sets.length > 0 ? sets : [thresholds];
 }
 
-/** Without a match, an entity keeps the section it already has, for example from an imported list. */
+/** An imported entry keeps its section, like every entity without a match. */
 function getSection({
   config,
   group,
@@ -329,11 +348,13 @@ function getSection({
     };
   }
 
+  const paths = getSectionPaths(config);
   const stored =
-    prior?.section && getSectionPaths(config).includes(prior.section)
-      ? prior.section
-      : null;
-  const canReclassify = isCurrent && group.items.length > 0;
+    [findImported(group)?.section, prior?.section].find(
+      (path) => path && paths.includes(path)
+    ) ?? null;
+  const canReclassify =
+    isCurrent && group.items.length > 0 && !findImported(group);
   if (canReclassify || stored === null) {
     const match = classify(config, {
       signals,
@@ -427,6 +448,8 @@ function createReport(
     unverified: 0,
   };
 
+  let unexpectedRemovals = 0;
+
   for (const decision of decisions) {
     const { draft, entity, exclusion, isCovered, section, verdict } = decision;
     const [prior] = draft.group.priors;
@@ -450,6 +473,7 @@ function createReport(
       report.added.push({ ...entry, section: entity.section ?? "" });
     } else if (wasRendered && !isNowRendered) {
       report.removed.push({ ...entry, reason: getRemovalReason(decision) });
+      if (!draft.isEntryRejected) unexpectedRemovals += 1;
     } else if (wasRendered && isNowRendered) {
       if (prior.section !== entity.section) {
         report.moved.push({
@@ -466,7 +490,7 @@ function createReport(
   const listedCount = state.filter(isRendered).length;
   return {
     ...report,
-    isSafe: report.removed.length <= listedCount * MAX_REMOVED_SHARE,
+    isSafe: unexpectedRemovals <= listedCount * MAX_REMOVED_SHARE,
     added: sortEntries(report.added),
     removed: sortEntries(report.removed),
     moved: sortEntries(report.moved),

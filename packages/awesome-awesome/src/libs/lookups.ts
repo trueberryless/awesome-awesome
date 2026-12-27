@@ -1,6 +1,7 @@
 import { findCrate } from "../adapters/crates.ts";
 import { findPackage } from "../adapters/npm.ts";
 import { checkUrl } from "./liveness.ts";
+import { findPage } from "./page.ts";
 import type { GitHubClient, HttpClient, Lookups } from "./types.ts";
 
 export function createLookups(
@@ -12,6 +13,7 @@ export function createLookups(
     isAnonymous,
     crates: (names) => mapAsync(names, (name) => findCrate(http, name)),
     packages: (names) => mapAsync(names, (name) => findPackage(http, name)),
+    pages: (urls) => mapAsync(urls, (url) => findPage(http, url)),
     paths: github.findPaths,
     repositories: github.findRepositories,
     urls: (urls) => mapAsync(urls, (url) => checkUrl(http, url)),

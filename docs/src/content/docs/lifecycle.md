@@ -12,7 +12,7 @@ Projects join and leave slowly, so a bad day on the network or a project close t
 | `missing`   | Yes           | Listed again when it qualifies, removed when it still doesn't at least 21 days later |
 | `rejected`  | No            | Stays until you remove it from `rejects`, then starts as a candidate                 |
 
-Projects from a source with `trusted: true` skip the waiting time, and so do pinned and included ones. A project without a [matching rule](/rules/#projects-without-a-match) stays a candidate.
+Projects from a source with `trusted: true` skip the waiting time, and so do pinned, included and imported ones. A project without a [matching rule](/rules/#projects-without-a-match) stays a candidate.
 
 An entry isn't removed because a source stops returning it. Its repository, package or page is checked directly instead.
 
@@ -70,7 +70,7 @@ An entry gets or loses one of these flags when two runs at least 6 days apart ag
 
 ## Degraded sources
 
-A source is degraded when it fails, when its result is incomplete, or when it returns less than 80% of the items of the last run. During that run, the projects it knows keep their status, and nothing new from it is added.
+A source is degraded when it fails, when its result is incomplete, or when it returns less than 80% of the items of the last run. During that run, the projects it knows keep their status, and nothing new from it is added. A project that no source returns anymore belongs to the ones that returned it last, so a problem with any other source doesn't keep it in the list. This needs the [cache](/recipes/other-ci/#keep-the-cache) of the last run.
 
 A source that shrank for good is only degraded once, because the next run compares with the new count.
 
@@ -78,4 +78,4 @@ A source that shrank for good is only degraded once, because the next run compar
 
 A run that removes more than 5% of the listed entries is unsafe. The files are still written so that you can review them, but `awesome update` exits with `2` and the report starts with a warning.
 
-On a list with fewer than 20 entries, every removal is unsafe.
+Entries that you reject yourself don't count. On a list with fewer than 20 entries, every other removal is unsafe.
