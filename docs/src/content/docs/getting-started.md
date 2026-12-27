@@ -63,11 +63,13 @@ Keep the reports and the cache out of git:
 .cache/
 ```
 
-If you already have a list, start from its entries. Entries keep their section when its title matches one in your config:
+If you already have a list, start from its entries. Entries keep their title and description, and their section when its title matches one in your config:
 
 ```shell
 npx awesome import README.md
 ```
+
+Imported entries skip the thresholds, but they still leave the list when they are gone. Use `overrides` in [`data/curated.yaml`](/data-files/#datacuratedyaml) to change one later, or `rejects` to remove it.
 
 Then run the first update. A token in `GITHUB_TOKEN` is optional, but `awesome-awesome` needs it to search GitHub and to see stars:
 

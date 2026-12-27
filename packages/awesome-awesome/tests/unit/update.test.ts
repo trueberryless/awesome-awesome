@@ -704,6 +704,94 @@ pinned: ["npm:beta"]`,
   });
 });
 
+describe("imported entries", () => {
+  const imported = {
+    ...entity({ id: "gh:1", url: ALPHA_URL }),
+    description: "Written by hand.",
+    imported: true as const,
+    section: "tools/cli",
+    title: "The Alpha",
+  };
+  const repository = createRepository(1, "o/alpha", {
+    description: "From GitHub",
+    stars: 1,
+  });
+  const config = { thresholds: { stars: { enter: 50, exit: 20 } } };
+
+  test("keep their text and section below the thresholds", async () => {
+    const { report, state } = await run({
+      config,
+      sources: [source("github", [{ title: "alpha", url: ALPHA_URL }])],
+      state: [imported],
+      world: { repositories: [repository] },
+    });
+
+    expect(report).toMatchObject({ moved: [], removed: [], updated: [] });
+    expect(state).toEqual([imported]);
+  });
+
+  test("follow overrides", async () => {
+    const { state } = await run({
+      curated: "overrides: { 'gh:1': { title: Beta, section: themes } }",
+      sources: [source("github", [{ url: ALPHA_URL }])],
+      state: [imported],
+      world: { repositories: [repository] },
+    });
+
+    expect(state).toMatchObject([
+      { description: "Written by hand.", section: "themes", title: "Beta" },
+    ]);
+  });
+
+  test("get a description when they had none", async () => {
+    const { state } = await run({
+      state: [{ ...imported, description: "" }],
+      world: { repositories: [repository] },
+    });
+
+    expect(state).toMatchObject([
+      { description: "From GitHub.", title: "The Alpha" },
+    ]);
+  });
+
+  test("still leave when they are gone", async () => {
+    const world = {
+      repositories: [
+        {
+          ...repository,
+          status: { kind: "gone", reason: "archived" } as const,
+        },
+      ],
+    };
+    const first = await run({ state: [imported], world });
+    const second = await run({
+      days: 21,
+      previousRun: first.run,
+      state: first.state,
+      world,
+    });
+
+    expect(first.state).toMatchObject([{ status: "missing" }]);
+    expect(second.state).toEqual([]);
+  });
+
+  test("aren't decided by a package that links to them", async () => {
+    const { state } = await run({
+      sources: [
+        source("npm", [
+          { description: "Spam", id: "npm:spam", links: [ALPHA_URL] },
+        ]),
+      ],
+      state: [imported],
+      world: { repositories: [repository] },
+    });
+
+    expect(state).toMatchObject([
+      { description: "Written by hand.", status: "listed" },
+    ]);
+  });
+});
+
 describe("triage", () => {
   const rules = [{ section: "themes", topics: "theme" }];
   const items = [{ title: "Alpha", url: "https://alpha.dev" }];

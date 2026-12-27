@@ -5,7 +5,12 @@ import {
   getSectionPaths,
 } from "./config.ts";
 import type { Curated, Override } from "./curated.ts";
-import { applyOverride, getDecidingItems, mergeSignals } from "./entity.ts";
+import {
+  applyOverride,
+  findImported,
+  getDecidingItems,
+  mergeSignals,
+} from "./entity.ts";
 import {
   type Draft,
   type FactLookup,
@@ -151,7 +156,7 @@ function getCuratedItems({ includes, pinned }: Curated): DiscoveredItem[] {
 
 function judge(draft: Draft, options: JudgeOptions): Judgement {
   const { config, getFacts, now } = options;
-  const { group, isPinned, rejection } = draft;
+  const { group, rejection } = draft;
   const [prior] = group.priors;
   const sources = uniqueSorted(group.items.map(({ source }) => source));
   const { isFrozen, knownSources } = getFreshness(draft, sources, options);
@@ -165,7 +170,9 @@ function judge(draft: Draft, options: JudgeOptions): Judgement {
     now,
     signals,
     status,
-    thresholds: getThresholds(config, sources, isPinned),
+    thresholds: isPicked(draft, sources)
+      ? [{}]
+      : getThresholds(config, sources),
   });
 
   return { draft, isFrozen, knownSources, signals, sources, status, verdict };
@@ -188,8 +195,7 @@ function decide(
   const [prior] = group.priors;
   const wasRendered = prior !== undefined && isRendered(prior);
   const isTrusted =
-    isPinned ||
-    sources.includes(CURATED_SOURCE) ||
+    isPicked(draft, sources) ||
     config.sources.some(({ id, trusted }) => trusted && sources.includes(id));
   const deciding = getDecidingItems(group);
   const doubt =
@@ -266,6 +272,7 @@ function decide(
       flags: getFlags({ config, flags, inspected, isPinned, signals }),
       ...next,
       ...(pending && { pending }),
+      ...(findImported(group) && { imported: true }),
     },
     exclusion,
     isCovered,
@@ -302,13 +309,19 @@ function getFreshness(
   };
 }
 
+/** Whether a human put the entity in the list. */
+function isPicked({ group, isPinned }: Draft, sources: string[]) {
+  return (
+    isPinned ||
+    sources.includes(CURATED_SOURCE) ||
+    findImported(group) !== undefined
+  );
+}
+
 function getThresholds(
   { sources, thresholds }: AwesomeConfig,
-  sourceIds: string[],
-  isPinned: boolean
+  sourceIds: string[]
 ): Thresholds[] {
-  if (isPinned || sourceIds.includes(CURATED_SOURCE)) return [{}];
-
   const sets = sources
     .filter(({ id }) => sourceIds.includes(id))
     .map((source) =>
@@ -317,7 +330,7 @@ function getThresholds(
   return sets.length > 0 ? sets : [thresholds];
 }
 
-/** Without a match, an entity keeps the section it already has, for example from an imported list. */
+/** An imported entry keeps its section, like every entity without a match. */
 function getSection({
   config,
   group,
@@ -338,7 +351,8 @@ function getSection({
     prior?.section && getSectionPaths(config).includes(prior.section)
       ? prior.section
       : null;
-  const canReclassify = isCurrent && group.items.length > 0;
+  const canReclassify =
+    isCurrent && group.items.length > 0 && !findImported(group);
   if (canReclassify || stored === null) {
     const match = classify(config, {
       signals,

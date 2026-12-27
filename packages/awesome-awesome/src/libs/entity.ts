@@ -7,6 +7,7 @@ import {
   getRepositoryPath,
 } from "./identity.ts";
 import { compareCodePoints, uniqueSorted } from "./sort.ts";
+import type { StateEntity } from "./state.ts";
 import { cleanDescription, cleanInline } from "./text.ts";
 import type {
   Flag,
@@ -32,16 +33,27 @@ const EMPTY_SIGNALS: Signals = {
 
 /** Merges everything the sources and humans know about an entity. */
 export function describeGroup(group: Group, override: Override): Profile {
+  const { items, priors } = group;
+  const imported = findImported(group);
+  const stored = imported ?? (items.length === 0 ? priors[0] : undefined);
+  if (!stored) return describeItems(group, override);
+
+  const { description, title } = applyOverride(stored, override);
+  return {
+    description:
+      description ||
+      (imported
+        ? describeItems(group, { ...override, title }).description
+        : ""),
+    flags: items.length === 0 ? stored.flags : getFlags(items),
+    title,
+    url: getStoredUrl(group, stored.url),
+  };
+}
+
+function describeItems(group: Group, override: Override): Profile {
   const { id, items, priors, repository } = group;
   const [prior] = priors;
-  if (items.length === 0 && prior) {
-    return {
-      ...applyOverride(prior, override),
-      flags: prior.flags,
-      url: getStoredUrl(group, prior.url),
-    };
-  }
-
   const packages = new Set(items.map(getPackageName).filter(Boolean));
   // One of several packages can't speak for the whole repository, and neither can one that only links to it.
   const isRepositorySpeaking =
@@ -130,10 +142,16 @@ export function mergeSignals(group: Group, packages: Package[]): Signals {
   };
 }
 
-/** Anyone can publish something that links to a repository, so it doesn't decide about one that a source returns itself. */
-export function getDecidingItems({ items }: Group): DiscoveredItem[] {
-  const own = items.filter(isRepositoryItem);
-  return own.length > 0 ? own : items;
+/** Anyone can publish something that links to a repository, so it doesn't decide about one that a source returns itself or a human listed. */
+export function getDecidingItems(group: Group): DiscoveredItem[] {
+  const own = group.items.filter(isRepositoryItem);
+  const imported = findImported(group);
+  const isKnown = imported && parseGitHubUrl(imported.url);
+  return own.length > 0 || isKnown ? own : group.items;
+}
+
+export function findImported({ priors }: Group): StateEntity | undefined {
+  return priors.find(({ imported }) => imported);
 }
 
 /** Finds the npm packages or crates whose registry entry decides about the group. */

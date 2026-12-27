@@ -12,7 +12,7 @@ Projects join and leave slowly, so a bad day on the network or a project close t
 | `missing`   | Yes           | Listed again when it qualifies, removed when it still doesn't at least 21 days later |
 | `rejected`  | No            | Stays until you remove it from `rejects`, then starts as a candidate                 |
 
-Projects from a source with `trusted: true` skip the waiting time, and so do pinned and included ones. A project without a [matching rule](/rules/#projects-without-a-match) stays a candidate.
+Projects from a source with `trusted: true` skip the waiting time, and so do pinned, included and imported ones. A project without a [matching rule](/rules/#projects-without-a-match) stays a candidate.
 
 An entry isn't removed because a source stops returning it. Its repository, package or page is checked directly instead.
 

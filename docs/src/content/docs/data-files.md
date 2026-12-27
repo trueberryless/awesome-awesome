@@ -62,7 +62,7 @@ overrides:
 - `rejects` keeps a project out for as long as it is in this file.
 - `overrides` replaces the `section`, `title` or `description` of an entry.
 
-Pinned and included projects skip the thresholds and the waiting time, but they still leave the list when they are gone. A subsection is written as `section/subsection`.
+Pinned, included and [imported](/getting-started/#create-a-list) projects skip the thresholds and the waiting time, but they still leave the list when they are gone. A subsection is written as `section/subsection`.
 
 You can refer to a project by its id, one of its aliases or its URL.
 
@@ -84,7 +84,7 @@ The state holds one object per project, sorted by id:
 }
 ```
 
-`pending` appears while a flag of an [inspection](/lifecycle/#inspection) waits for its second run.
+`pending` appears while a flag of an [inspection](/lifecycle/#inspection) waits for its second run. `imported` marks the entries of `awesome import`, which keep their title, description and section.
 
 A repository is identified by its number on GitHub, so it keeps its history when it is renamed:
 

@@ -246,6 +246,31 @@ describe("runImport", () => {
     expect(read("README.md")).toContain("octo-org/small");
   });
 
+  test("keeps the entries as they were written", async () => {
+    writeFileSync(join(list.root, "old.md"), readme);
+    await runImport(list.environment, "old.md");
+    const before = JSON.parse(read("data/state.json"));
+
+    for (const days of [0, 10, 40]) expect(await updateAfter(days)).toBe(0);
+
+    const after = JSON.parse(read("data/state.json"));
+    const pick = ({
+      description,
+      id,
+      section,
+      status,
+      title,
+    }: Record<string, string>) => ({ description, id, section, status, title });
+    const ids = ["gh:6", "url:guide.example.com"];
+    const isListed = ({ id }: { id: string }) => ids.includes(id);
+    expect(after.filter(isListed).map(pick)).toEqual(
+      before.filter(isListed).map(pick)
+    );
+    expect(
+      after.find(({ title }: { title: string }) => title === "CLI")
+    ).toMatchObject({ description: "A tool.", section: "plugins/cli" });
+  });
+
   test("doesn't touch entities it already knows", async () => {
     writeFileSync(join(list.root, "old.md"), readme);
     await runImport(list.environment, "old.md");
