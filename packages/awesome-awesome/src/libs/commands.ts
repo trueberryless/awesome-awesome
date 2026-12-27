@@ -49,6 +49,7 @@ export const README_FILE = "README.md";
 
 const README_NAMES = ["README.md", "readme.md", "Readme.md"];
 
+const NO_SECTIONS_ERROR = "Missing content headers";
 const EXIT_OK = 0;
 const EXIT_FAILED = 1;
 const EXIT_UNSAFE = 2;
@@ -131,12 +132,18 @@ export async function runCheck(
     }
   }
   const readmePath = getOutputPath(root, config, README_FILE);
-  // A list that only has candidates can't pass awesome-lint.
-  if (state.some(isRendered) && existsSync(readmePath)) {
+  if (existsSync(readmePath)) {
     const errors = await lintReadme(readmePath, {
       isOffline: isOffline || !parseGitHubUrl(config.repository),
     });
-    problems.push(...errors.map((error) => `awesome-lint: ${error}`));
+    // A list that only has candidates has no sections yet.
+    const isExpected = (error: string) =>
+      !state.some(isRendered) && error.endsWith(NO_SECTIONS_ERROR);
+    problems.push(
+      ...errors
+        .filter((error) => !isExpected(error))
+        .map((error) => `awesome-lint: ${error}`)
+    );
   }
 
   if (problems.length === 0) {

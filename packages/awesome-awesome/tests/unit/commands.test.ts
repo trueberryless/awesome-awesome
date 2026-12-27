@@ -147,6 +147,18 @@ describe("runCheck", () => {
     expect(await runCheck(list.environment, { isOffline: true })).toBe(0);
   });
 
+  test("reports other lint errors of a list that only has candidates", async () => {
+    writeFileSync(
+      join(list.root, "README.template.md"),
+      "# List\n\n> Things.\n\n## Contents\n\n{{toc}}\n\n{{sections}}\n"
+    );
+    writeFileSync(join(list.root, "data/curated.yaml"), "");
+    await runRender(list.environment);
+
+    expect(await runCheck(list.environment, { isOffline: true })).toBe(1);
+    expect(list.output.at(-1)).toMatch(/^- .*Missing Awesome badge.*\n$/);
+  });
+
   test("reports drift and lint errors", { timeout: 20_000 }, async () => {
     await updateAfter(0);
     writeFileSync(join(list.root, "README.md"), "# list\n");
