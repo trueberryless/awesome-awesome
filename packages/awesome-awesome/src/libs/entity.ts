@@ -261,8 +261,13 @@ function toHttps(url: string) {
   return `https://${normalizeUrl(url) ?? url}`;
 }
 
-function isRepositoryItem({ id = "", url = "" }: DiscoveredItem) {
-  return getRepositoryId(id) !== undefined || parseGitHubUrl(url) !== undefined;
+/** A package stays a package, even when its source uses the repository as its URL. */
+function isRepositoryItem(item: DiscoveredItem) {
+  const { id = "", url = "" } = item;
+  return (
+    !getPackageName(item) &&
+    (getRepositoryId(id) !== undefined || parseGitHubUrl(url) !== undefined)
+  );
 }
 
 function getPackageName({ id }: DiscoveredItem) {
