@@ -473,7 +473,7 @@ function createReport(
       report.added.push({ ...entry, section: entity.section ?? "" });
     } else if (wasRendered && !isNowRendered) {
       report.removed.push({ ...entry, reason: getRemovalReason(decision) });
-      if (draft.rejection === undefined) unexpectedRemovals += 1;
+      if (!draft.isEntryRejected) unexpectedRemovals += 1;
     } else if (wasRendered && isNowRendered) {
       if (prior.section !== entity.section) {
         report.moved.push({

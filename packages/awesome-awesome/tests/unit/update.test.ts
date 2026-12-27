@@ -690,6 +690,17 @@ overrides:
     expect(report.isSafe).toBe(true);
   });
 
+  test("a rejected package that starts linking to an entry is unsafe", async () => {
+    const { report } = await run({
+      curated: "rejects: [{ id: 'npm:spam', reason: spam }]",
+      sources: [source("npm", [{ id: "npm:spam", links: [ALPHA_URL] }])],
+      state: [entity({ id: "gh:1", url: ALPHA_URL })],
+      world: { repositories: [createRepository(1, "o/alpha")] },
+    });
+
+    expect(report.isSafe).toBe(false);
+  });
+
   test("includes and pinned entries skip thresholds and the waiting time", async () => {
     const { state } = await run({
       config: { thresholds: { stars: { enter: 30, exit: 20 } } },

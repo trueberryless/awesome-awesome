@@ -77,9 +77,15 @@ function createDraft(
     ...urls.flatMap((url) => resolver.resolve(url)?.key ?? []),
   ]);
   const { isPinned, override, rejection } = curate(keys);
+  const isEntryRejected = group.priors.some(
+    ({ aliases, id, url }) =>
+      curate([id, ...aliases, resolver.resolve(url)?.key ?? id]).rejection !==
+      undefined
+  );
 
   return {
     group,
+    isEntryRejected,
     isPinned,
     keys,
     override,
@@ -250,6 +256,8 @@ function getPackageStatus(lookup: Lookup<Package> | undefined) {
 
 export interface Draft {
   group: Group;
+  /** Whether a reject means the stored entry, and not only something that links to it. */
+  isEntryRejected: boolean;
   isPinned: boolean;
   /** Every key humans can use to refer to the entity. */
   keys: string[];
