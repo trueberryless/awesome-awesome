@@ -318,6 +318,33 @@ describe("a package that links to a repository of someone else", () => {
     expect(state).toMatchObject([{ id: "gh:1", status: "listed" }]);
   });
 
+  test("keeps its own title when its source uses the repository as the URL", async () => {
+    const { state } = await run({
+      sources: [
+        source("npm", [
+          {
+            description: "Search for it.",
+            id: "npm:@o/alpha-search",
+            title: "@o/alpha-search",
+            url: `${ALPHA_URL}/tree/HEAD/packages/search`,
+          },
+        ]),
+      ],
+      world: {
+        packages: { "@o/alpha-search": createPackage() },
+        repositories,
+      },
+    });
+
+    expect(state).toMatchObject([
+      {
+        description: "Search for it.",
+        id: "gh:1/packages/search",
+        title: "@o/alpha-search",
+      },
+    ]);
+  });
+
   test("still decides when nothing else returns the repository", async () => {
     const { state } = await run({
       sources: [source("npm", [stranger])],
