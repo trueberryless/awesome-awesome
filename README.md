@@ -12,13 +12,13 @@ Deterministic engine for self-updating awesome lists.
 
 ## Documentation
 
-- [Getting started](https://github.com/trueberryless/awesome-awesome/blob/main/docs/src/content/docs/getting-started.md): set up a list and update it in CI
-- [Contract](https://github.com/trueberryless/awesome-awesome/blob/main/docs/src/content/docs/contract.md): what you can rely on
-- [Data files](https://github.com/trueberryless/awesome-awesome/blob/main/docs/src/content/docs/data-files.md): which files exist and who writes them
-- [Rules](https://github.com/trueberryless/awesome-awesome/blob/main/docs/src/content/docs/rules.md): sort projects into sections
-- [Lifecycle](https://github.com/trueberryless/awesome-awesome/blob/main/docs/src/content/docs/lifecycle.md): when projects join and leave the list
-- [Adapters](https://github.com/trueberryless/awesome-awesome/blob/main/docs/src/content/docs/adapters.md): where projects come from
-- [AI review](https://github.com/trueberryless/awesome-awesome/blob/main/docs/src/content/docs/recipes/ai-review.md): an optional job that comments on pull requests
+- [Getting started](https://awesome-awesome-awesome.netlify.app/getting-started/): set up a list and update it in CI
+- [Contract](https://awesome-awesome-awesome.netlify.app/contract/): what you can rely on
+- [Data files](https://awesome-awesome-awesome.netlify.app/data-files/): which files exist and who writes them
+- [Rules](https://awesome-awesome-awesome.netlify.app/rules/): sort projects into sections
+- [Lifecycle](https://awesome-awesome-awesome.netlify.app/lifecycle/): when projects join and leave the list
+- [Adapters](https://awesome-awesome-awesome.netlify.app/adapters/): where projects come from
+- [AI review](https://awesome-awesome-awesome.netlify.app/recipes/ai-review/): an optional job that comments on pull requests
 
 ## Project structure
 
